@@ -106,6 +106,13 @@ export default function Navigation() {
               headerTintColor: '#A99ED1'
             }}
           />
+          <Stack.Screen 
+            name="Breathe" 
+            component={BreatheScreen} 
+            options={{
+              headerShown: false
+            }}
+          />
         </>
       )}
     </Stack.Navigator>

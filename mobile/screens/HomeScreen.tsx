@@ -57,6 +57,8 @@ export default function HomeScreen() {
                   navigation.navigate('Journal');
                 } else if (tool.route === 'Resources') {
                   navigation.navigate('Resources');
+                } else if (tool.route === 'Breathe') {
+                  navigation.navigate('Breathe');
                 }
               }}
             >
