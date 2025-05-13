@@ -57,7 +57,7 @@ export default function CommunityScreen() {
   const filteredPosts = searchTerm 
     ? communityPosts.filter(post => 
         post.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        post.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()))
+        (post.tags && post.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase())))
       )
     : communityPosts;
 
@@ -91,12 +91,23 @@ export default function CommunityScreen() {
       </div>
       
       <main className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="bg-neutral-cream/50 rounded-lg p-4 mb-2 flex items-center">
+          <i className="fas fa-info-circle text-primary-dark mr-3 text-lg"></i>
+          <p className="text-sm text-neutral-dark">To share your story with the community, tap the + button in the bottom right.</p>
+        </div>
+        
         {filteredPosts.length === 0 ? (
-          <Card className="p-4 text-center">
+          <Card className="p-6 text-center">
             <p className="text-neutral-dark">No posts found.</p>
             <p className="text-sm text-neutral-medium mt-2">
               Be the first to share your experience with the community.
             </p>
+            <Button 
+              onClick={() => setIsDialogOpen(true)}
+              className="mt-4 bg-primary"
+            >
+              Share Your Story
+            </Button>
           </Card>
         ) : (
           filteredPosts.map(post => (
@@ -108,10 +119,11 @@ export default function CommunityScreen() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogTrigger asChild>
           <Button
-            className="fixed bottom-24 right-6 bg-primary rounded-full w-14 h-14 shadow-lg flex items-center justify-center"
+            className="fixed bottom-24 right-6 bg-primary rounded-full w-16 h-16 shadow-lg flex items-center justify-center z-10"
             size="icon"
           >
             <i className="fas fa-plus text-white text-xl"></i>
+            <span className="sr-only">Share a post</span>
           </Button>
         </DialogTrigger>
         <DialogContent className="sm:max-w-md">
