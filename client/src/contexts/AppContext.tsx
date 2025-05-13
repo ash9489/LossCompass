@@ -1,0 +1,505 @@
+import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { 
+  User, 
+  UserProfile, 
+  Message, 
+  Tool, 
+  Story, 
+  JournalEntry, 
+  CommunityPost, 
+  Relationship,
+  Tag,
+  Mood,
+  Resource
+} from "@shared/schema";
+import { useLocalStorage } from "@/hooks/use-local-storage";
+import { sendMessageToAI } from "@/lib/openai";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+
+// Mock anonymous user ID for demo purposes
+const ANON_USER_ID = 1;
+
+// Define the shape of the context
+interface AppContextType {
+  // User state
+  user: User | null;
+  userProfile: UserProfile | null;
+  isAuthenticated: boolean;
+  activeTab: string;
+  
+  // Onboarding state
+  isOnboarding: boolean;
+  currentOnboardingScreen: number;
+  selectedRelationship: Relationship | null;
+  selectedTags: string[];
+  
+  // Content
+  tools: Tool[];
+  featuredStories: Story[];
+  journalEntries: JournalEntry[];
+  communityPosts: CommunityPost[];
+  resources: Resource[];
+  
+  // AI Chat
+  messages: Message[];
+  isSendingMessage: boolean;
+  
+  // Journal
+  selectedMood: Mood | null;
+  
+  // Functions
+  setActiveTab: (tab: string) => void;
+  navigateToScreen: (screen: string) => void;
+  startOnboarding: () => void;
+  nextOnboardingScreen: () => void;
+  previousOnboardingScreen: () => void;
+  finishOnboarding: () => void;
+  setSelectedRelationship: (relationship: Relationship) => void;
+  toggleTag: (tag: string) => void;
+  sendMessage: (message: string) => Promise<void>;
+  selectMood: (mood: Mood) => void;
+  createJournalEntry: (title: string, content: string) => Promise<void>;
+  createCommunityPost: (content: string, tags: string[]) => Promise<void>;
+  likeCommunityPost: (postId: number) => Promise<void>;
+  filterCommunityPostsByTag: (tag: string | null) => Promise<void>;
+}
+
+// Create context with default values
+const AppContext = createContext<AppContextType>({
+  user: null,
+  userProfile: null,
+  isAuthenticated: false,
+  activeTab: 'home',
+  
+  isOnboarding: true,
+  currentOnboardingScreen: 1,
+  selectedRelationship: null,
+  selectedTags: [],
+  
+  tools: [],
+  featuredStories: [],
+  journalEntries: [],
+  communityPosts: [],
+  resources: [],
+  
+  messages: [],
+  isSendingMessage: false,
+  
+  selectedMood: null,
+  
+  setActiveTab: () => {},
+  navigateToScreen: () => {},
+  startOnboarding: () => {},
+  nextOnboardingScreen: () => {},
+  previousOnboardingScreen: () => {},
+  finishOnboarding: () => {},
+  setSelectedRelationship: () => {},
+  toggleTag: () => {},
+  sendMessage: async () => {},
+  selectMood: () => {},
+  createJournalEntry: async () => {},
+  createCommunityPost: async () => {},
+  likeCommunityPost: async () => {},
+  filterCommunityPostsByTag: async () => {},
+});
+
+// Provider component
+export const AppProvider = ({ children }: { children: ReactNode }) => {
+  const { toast } = useToast();
+  
+  // User state
+  const [user, setUser] = useState<User | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [activeTab, setActiveTab] = useState("home");
+  
+  // Onboarding state
+  const [isOnboarding, setIsOnboarding] = useLocalStorage("isOnboarding", true);
+  const [currentOnboardingScreen, setCurrentOnboardingScreen] = useState(1);
+  const [selectedRelationship, setSelectedRelationship] = useState<Relationship | null>(null);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  
+  // AI Chat
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      role: 'ai',
+      content: "Hello, I'm here to listen and support you. This is a safe space. Would you like to talk about what you're experiencing?",
+      timestamp: new Date().toISOString()
+    }
+  ]);
+  const [isSendingMessage, setIsSendingMessage] = useState(false);
+  
+  // Journal
+  const [selectedMood, setSelectedMood] = useState<Mood | null>(null);
+  const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
+  
+  // Community
+  const [communityPosts, setCommunityPosts] = useState<CommunityPost[]>([]);
+  
+  // Initialize tools
+  const tools: Tool[] = [
+    {
+      id: '1',
+      name: 'Journal',
+      description: 'Express your feelings privately',
+      icon: 'pen-to-square',
+      bgColor: 'bg-secondary-light bg-opacity-30',
+      route: '/journal'
+    },
+    {
+      id: '2',
+      name: 'Breathe',
+      description: 'Guided breathing exercise',
+      icon: 'wind',
+      bgColor: 'bg-accent-light bg-opacity-30',
+      route: '/breathe'
+    },
+    {
+      id: '3',
+      name: 'Read',
+      description: 'Articles on healing',
+      icon: 'book',
+      bgColor: 'bg-primary-light bg-opacity-30',
+      route: '/resources'
+    }
+  ];
+  
+  // Initialize featured stories
+  const featuredStories: Story[] = [
+    {
+      id: '1',
+      author: 'Anonymous',
+      location: 'Michigan',
+      timeAgo: '2 days ago',
+      content: "After my third miscarriage, I felt so isolated. No one in my family knew what to say, and I couldn't blame them. Finding this community has been the first time I've felt truly understood...",
+      likes: 24,
+      comments: 12
+    },
+    {
+      id: '2',
+      author: 'Anonymous',
+      location: 'Oregon',
+      timeAgo: '1 week ago',
+      content: "It's been two months since our stillbirth. I've started taking small walks every morning, and for the first time since it happened, I noticed the color of the sky today. It was the most vivid blue...",
+      likes: 37,
+      comments: 8
+    }
+  ];
+  
+  // Initialize resources
+  const resources: Resource[] = [
+    {
+      id: '1',
+      title: 'Find a Grief Counselor',
+      description: 'Connect with therapists specializing in pregnancy loss and grief.',
+      icon: 'user-doctor',
+      type: 'support',
+      action: 'https://www.psychologytoday.com/us/therapists/grief',
+      actionLabel: 'Search Providers'
+    },
+    {
+      id: '2',
+      title: 'Understanding Grief After Pregnancy Loss',
+      description: 'A comprehensive guide to the emotional journey',
+      icon: 'book',
+      type: 'article',
+      action: '#',
+      actionLabel: 'Read more'
+    },
+    {
+      id: '3',
+      title: 'Physical Recovery After Miscarriage',
+      description: 'What to expect and how to take care of yourself',
+      icon: 'heart-broken',
+      type: 'guide',
+      action: '#',
+      actionLabel: 'Read more'
+    },
+    {
+      id: '4',
+      title: 'Local Support Groups',
+      description: 'Find in-person and virtual support groups in your area.',
+      icon: 'users',
+      type: 'support',
+      action: 'https://www.postpartum.net/get-help/loss-grief-in-pregnancy-postpartum/',
+      actionLabel: 'Find Groups'
+    }
+  ];
+  
+  // Load community posts
+  useEffect(() => {
+    fetchCommunityPosts();
+  }, []);
+  
+  // Fetch community posts
+  const fetchCommunityPosts = async () => {
+    try {
+      const response = await fetch('/api/community');
+      if (response.ok) {
+        const data = await response.json();
+        setCommunityPosts(data);
+      }
+    } catch (error) {
+      console.error("Error fetching community posts:", error);
+    }
+  };
+  
+  // Navigation functions
+  const navigateToScreen = (screen: string) => {
+    setActiveTab(screen);
+  };
+  
+  // Onboarding functions
+  const startOnboarding = () => {
+    setIsOnboarding(true);
+    setCurrentOnboardingScreen(1);
+  };
+  
+  const nextOnboardingScreen = () => {
+    setCurrentOnboardingScreen(prev => Math.min(prev + 1, 4));
+  };
+  
+  const previousOnboardingScreen = () => {
+    setCurrentOnboardingScreen(prev => Math.max(prev - 1, 1));
+  };
+  
+  const finishOnboarding = async () => {
+    if (selectedRelationship) {
+      try {
+        // For demo purposes, create an anonymous user
+        const userData = {
+          username: `anon_${Date.now()}`,
+          password: `pass_${Date.now()}`,
+          relationship: selectedRelationship
+        };
+        
+        const userResponse = await apiRequest('POST', '/api/users', userData);
+        const newUser = await userResponse.json();
+        
+        // Create user profile with selected tags
+        if (selectedTags.length > 0) {
+          const profileData = {
+            userId: newUser.id,
+            tags: selectedTags
+          };
+          
+          const profileResponse = await apiRequest('POST', `/api/users/${newUser.id}/profile`, profileData);
+          const newProfile = await profileResponse.json();
+          
+          setUserProfile(newProfile);
+        }
+        
+        setUser(newUser);
+        setIsAuthenticated(true);
+      } catch (error) {
+        console.error("Error creating user:", error);
+      }
+    }
+    
+    setIsOnboarding(false);
+  };
+  
+  // Tag functions
+  const toggleTag = (tag: string) => {
+    setSelectedTags(prev => 
+      prev.includes(tag) 
+        ? prev.filter(t => t !== tag) 
+        : [...prev, tag]
+    );
+  };
+  
+  // AI message functions
+  const sendMessage = async (messageText: string) => {
+    if (!messageText.trim()) return;
+    
+    // Add user message
+    const userMessage: Message = {
+      role: 'user',
+      content: messageText,
+      timestamp: new Date().toISOString()
+    };
+    
+    setMessages(prev => [...prev, userMessage]);
+    setIsSendingMessage(true);
+    
+    try {
+      // Get AI response
+      const aiResponse = await sendMessageToAI(
+        messageText, 
+        user?.id || ANON_USER_ID
+      );
+      
+      // Add AI response to messages
+      setMessages(prev => [...prev, aiResponse]);
+    } catch (error) {
+      console.error("Error getting AI response:", error);
+      
+      // Add fallback response if error
+      const fallbackResponse: Message = {
+        role: 'ai',
+        content: "I'm having trouble responding right now. Please try again in a moment.",
+        timestamp: new Date().toISOString()
+      };
+      
+      setMessages(prev => [...prev, fallbackResponse]);
+    } finally {
+      setIsSendingMessage(false);
+    }
+  };
+  
+  // Journal functions
+  const selectMood = (mood: Mood) => {
+    setSelectedMood(mood);
+  };
+  
+  const createJournalEntry = async (title: string, content: string) => {
+    if (!selectedMood) {
+      toast({
+        title: "Please select a mood",
+        description: "Select how you're feeling before saving your entry.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    try {
+      const entryData = {
+        userId: user?.id || ANON_USER_ID,
+        title,
+        content,
+        mood: selectedMood,
+        isPrivate: true
+      };
+      
+      const response = await apiRequest('POST', '/api/journal', entryData);
+      const newEntry = await response.json();
+      
+      setJournalEntries(prev => [newEntry, ...prev]);
+      setSelectedMood(null);
+      
+      toast({
+        title: "Journal entry saved",
+        description: "Your thoughts have been saved privately."
+      });
+      
+      // Return to journal list
+      navigateToScreen('journal');
+    } catch (error) {
+      console.error("Error creating journal entry:", error);
+      toast({
+        title: "Failed to save entry",
+        description: "Please try again later.",
+        variant: "destructive"
+      });
+    }
+  };
+  
+  // Community functions
+  const createCommunityPost = async (content: string, tags: string[]) => {
+    try {
+      const postData = {
+        userId: user?.id || ANON_USER_ID,
+        content,
+        tags
+      };
+      
+      const response = await apiRequest('POST', '/api/community', postData);
+      const newPost = await response.json();
+      
+      setCommunityPosts(prev => [newPost, ...prev]);
+      
+      toast({
+        title: "Post shared",
+        description: "Your story has been anonymously shared with the community."
+      });
+      
+      // Return to community list
+      navigateToScreen('community');
+    } catch (error) {
+      console.error("Error creating community post:", error);
+      toast({
+        title: "Failed to share post",
+        description: "Please try again later.",
+        variant: "destructive"
+      });
+    }
+  };
+  
+  const likeCommunityPost = async (postId: number) => {
+    try {
+      const response = await apiRequest('POST', `/api/community/${postId}/like`, {});
+      const updatedPost = await response.json();
+      
+      setCommunityPosts(prev => 
+        prev.map(post => post.id === postId ? updatedPost : post)
+      );
+    } catch (error) {
+      console.error("Error liking post:", error);
+    }
+  };
+  
+  const filterCommunityPostsByTag = async (tag: string | null) => {
+    try {
+      if (tag) {
+        const response = await fetch(`/api/community?tag=${tag}`);
+        if (response.ok) {
+          const data = await response.json();
+          setCommunityPosts(data);
+        }
+      } else {
+        fetchCommunityPosts();
+      }
+    } catch (error) {
+      console.error("Error filtering posts:", error);
+    }
+  };
+  
+  // Context value
+  const contextValue: AppContextType = {
+    user,
+    userProfile,
+    isAuthenticated,
+    activeTab,
+    
+    isOnboarding,
+    currentOnboardingScreen,
+    selectedRelationship,
+    selectedTags,
+    
+    tools,
+    featuredStories,
+    journalEntries,
+    communityPosts,
+    resources,
+    
+    messages,
+    isSendingMessage,
+    
+    selectedMood,
+    
+    setActiveTab,
+    navigateToScreen,
+    startOnboarding,
+    nextOnboardingScreen,
+    previousOnboardingScreen,
+    finishOnboarding,
+    setSelectedRelationship,
+    toggleTag,
+    sendMessage,
+    selectMood,
+    createJournalEntry,
+    createCommunityPost,
+    likeCommunityPost,
+    filterCommunityPostsByTag
+  };
+
+  return (
+    <AppContext.Provider value={contextValue}>
+      {children}
+    </AppContext.Provider>
+  );
+};
+
+// Custom hook for using the context
+export const useApp = () => useContext(AppContext);
