@@ -18,8 +18,9 @@ export default function BottomNavigation() {
           key={tab.id}
           to={tab.path}
           onClick={() => setActiveTab(tab.id)}
+          className="block"
         >
-          <button className={`flex flex-col items-center w-16 ${activeTab === tab.id ? 'text-primary' : 'text-neutral-medium'}`}>
+          <button className={`flex flex-col items-center w-16 transition-colors hover:text-primary ${activeTab === tab.id ? 'text-primary' : 'text-neutral-medium'}`}>
             <i className={`fas fa-${tab.icon} text-lg`}></i>
             <span className="text-xs mt-1">{tab.label}</span>
             <div className={`bottom-nav-indicator mt-1 ${activeTab === tab.id ? '' : 'opacity-0'}`}></div>

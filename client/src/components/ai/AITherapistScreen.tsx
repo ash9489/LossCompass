@@ -41,7 +41,7 @@ export default function AITherapistScreen() {
             variant="ghost"
             size="icon"
             onClick={handleBack}
-            className="mr-4 text-neutral-dark"
+            className="mr-4 text-neutral-dark hover:text-primary hover:bg-neutral-light transition-colors"
           >
             <i className="fas fa-arrow-left"></i>
           </Button>
@@ -85,7 +85,7 @@ export default function AITherapistScreen() {
             size="icon"
             disabled={isSendingMessage || inputValue.trim() === ""}
             onClick={handleSendMessage}
-            className="bg-primary rounded-full w-10 h-10 flex items-center justify-center text-white"
+            className="bg-primary rounded-full w-10 h-10 flex items-center justify-center text-white hover:bg-primary-dark transition-colors"
           >
             <i className="fas fa-paper-plane"></i>
           </Button>
