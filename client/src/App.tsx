@@ -11,6 +11,8 @@ import AITherapist from "@/pages/ai-therapist";
 import Community from "@/pages/community";
 import Journal from "@/pages/journal";
 import Resources from "@/pages/resources";
+import Profile from "@/pages/profile";
+import Breathe from "@/pages/breathe";
 
 function Router() {
   return (
@@ -20,6 +22,8 @@ function Router() {
       <Route path="/community" component={Community} />
       <Route path="/journal" component={Journal} />
       <Route path="/resources" component={Resources} />
+      <Route path="/profile" component={Profile} />
+      <Route path="/breathe" component={Breathe} />
       <Route component={NotFound} />
     </Switch>
   );
