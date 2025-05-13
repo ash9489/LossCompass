@@ -8,6 +8,7 @@ import CommunityScreen from '../screens/CommunityScreen';
 import JournalScreen from '../screens/JournalScreen';
 import ResourcesScreen from '../screens/ResourcesScreen';
 import AITherapistScreen from '../screens/AITherapistScreen';
+import BreatheScreen from '../screens/BreatheScreen';
 import OnboardingScreen from '../screens/OnboardingScreen';
 import RelationshipScreen from '../screens/RelationshipScreen';
 import ConsentScreen from '../screens/ConsentScreen';
@@ -18,6 +19,7 @@ import { useApp } from '../contexts/AppContext';
 type RootStackParamList = {
   Main: undefined;
   AITherapist: undefined;
+  Breathe: undefined;
   Onboarding: undefined;
 };
 
