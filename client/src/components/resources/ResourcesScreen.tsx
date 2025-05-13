@@ -5,33 +5,23 @@ import { Button } from "@/components/ui/button";
 export default function ResourcesScreen() {
   const { resources } = useApp();
   
-  // Group resources by type
-  const professionalSupport = resources.filter(r => r.type === 'support');
+  // All resources are now articles or guides
   const articles = resources.filter(r => r.type === 'article' || r.type === 'guide');
+  
+  // Group resources by type for future use
+  const guides = resources.filter(r => r.type === 'guide');
+  const articleItems = resources.filter(r => r.type === 'article');
 
   return (
     <main className="flex-1 overflow-y-auto p-4 space-y-6">
-      <section>
-        <h3 className="font-serif text-base mb-3">Professional Support</h3>
-        
-        <div className="space-y-3">
-          {professionalSupport.map(resource => (
-            <Card key={resource.id} className="bg-white rounded-xl shadow-sm">
-              <CardContent className="p-5">
-                <h4 className="font-medium mb-1">{resource.title}</h4>
-                <p className="text-sm text-neutral-dark mb-3">{resource.description}</p>
-                <Button 
-                  className="w-full py-2 bg-primary-light rounded-lg text-white text-sm"
-                  asChild
-                >
-                  <a href={resource.action} target="_blank" rel="noopener noreferrer">
-                    {resource.actionLabel}
-                  </a>
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
+      <section className="bg-neutral-cream/50 rounded-lg p-4 mb-4">
+        <div className="flex items-center mb-2">
+          <i className="fas fa-info-circle text-primary-dark mr-2 text-lg"></i>
+          <h3 className="font-serif text-base">In-App Content</h3>
         </div>
+        <p className="text-sm text-neutral-dark">
+          These resources are available within the app to support your healing journey. In future versions, we'll connect you with professional support resources.
+        </p>
       </section>
       
       <section>

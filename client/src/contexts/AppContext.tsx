@@ -191,15 +191,6 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const resources: Resource[] = [
     {
       id: '1',
-      title: 'Find a Grief Counselor',
-      description: 'Connect with therapists specializing in pregnancy loss and grief.',
-      icon: 'user-doctor',
-      type: 'support',
-      action: 'https://www.psychologytoday.com/us/therapists/grief',
-      actionLabel: 'Search Providers'
-    },
-    {
-      id: '2',
       title: 'Understanding Grief After Pregnancy Loss',
       description: 'A comprehensive guide to the emotional journey',
       icon: 'book',
@@ -208,7 +199,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       actionLabel: 'Read more'
     },
     {
-      id: '3',
+      id: '2',
       title: 'Physical Recovery After Miscarriage',
       description: 'What to expect and how to take care of yourself',
       icon: 'heart-broken',
@@ -217,13 +208,22 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       actionLabel: 'Read more'
     },
     {
+      id: '3',
+      title: 'Self-Care During Grief',
+      description: 'Simple practices to support your wellbeing',
+      icon: 'hand-holding-heart',
+      type: 'guide',
+      action: '#',
+      actionLabel: 'Read more'
+    },
+    {
       id: '4',
-      title: 'Local Support Groups',
-      description: 'Find in-person and virtual support groups in your area.',
-      icon: 'users',
-      type: 'support',
-      action: 'https://www.postpartum.net/get-help/loss-grief-in-pregnancy-postpartum/',
-      actionLabel: 'Find Groups'
+      title: 'Communicating with Loved Ones',
+      description: 'How to talk about your loss with family and friends',
+      icon: 'comments',
+      type: 'article',
+      action: '#', 
+      actionLabel: 'Read more'
     }
   ];
   
