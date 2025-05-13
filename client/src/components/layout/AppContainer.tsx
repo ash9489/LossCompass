@@ -31,10 +31,8 @@ export default function AppContainer({ children }: AppContainerProps) {
     );
   }
 
-  // Special case for AI Therapist which is full screen
-  if (activeTab === 'aiTherapist') {
-    return <AITherapistScreen />;
-  }
+  // AI Therapist is displayed as part of normal layout now
+  // This allows navigation back from AI Therapist
 
   // Regular app layout with header, content, and bottom navigation
   return (

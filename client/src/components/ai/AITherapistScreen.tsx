@@ -34,8 +34,8 @@ export default function AITherapistScreen() {
   }, [messages]);
 
   return (
-    <div className="absolute inset-0 bg-neutral-cream flex flex-col z-50 max-w-md mx-auto">
-      <header className="px-6 pt-12 pb-4 bg-white shadow-sm">
+    <div className="bg-neutral-cream flex flex-col h-full">
+      <header className="px-6 py-4 bg-white shadow-sm">
         <div className="flex items-center">
           <Button
             variant="ghost"
@@ -52,7 +52,7 @@ export default function AITherapistScreen() {
         </div>
       </header>
       
-      <main className="flex-1 overflow-y-auto p-4 space-y-4">
+      <main className="flex-1 overflow-y-auto p-4 pb-16 space-y-4">
         {messages.map((message, index) => (
           <MessageBubble
             key={index}
