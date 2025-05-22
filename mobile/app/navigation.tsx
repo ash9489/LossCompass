@@ -25,6 +25,7 @@ type RootStackParamList = {
 
 type OnboardingStackParamList = {
   Welcome: undefined;
+  Explanation: undefined;
   Relationship: undefined;
   Consent: undefined;
   Tagging: undefined;
@@ -69,7 +70,6 @@ function TabNavigator() {
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Community" component={CommunityScreen} />
       <Tab.Screen name="Journal" component={JournalScreen} />
-      <Tab.Screen name="Resources" component={ResourcesScreen} />
     </Tab.Navigator>
   );
 }
