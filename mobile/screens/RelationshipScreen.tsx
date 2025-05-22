@@ -7,6 +7,7 @@ import { useApp } from '../contexts/AppContext';
 
 type OnboardingStackParamList = {
   Welcome: undefined;
+  Explanation: undefined;
   Relationship: undefined;
   Consent: undefined;
   Tagging: undefined;
@@ -44,22 +45,43 @@ export default function RelationshipScreen() {
           <TouchableOpacity 
             style={styles.optionButton}
             onPress={() => handleRelationshipSelect('mother')}
+            activeOpacity={0.8}
+            accessibilityRole="radio"
+            accessibilityLabel="I experienced the loss as a mother"
+            accessibilityState={{ checked: false }}
           >
-            <Text style={styles.optionText}>I experienced the loss as a mother</Text>
+            <View style={styles.optionContent}>
+              <Ionicons name="woman-outline" size={20} color="#5B4B8A" style={styles.optionIcon} />
+              <Text style={styles.optionText}>I experienced the loss as a mother</Text>
+            </View>
           </TouchableOpacity>
           
           <TouchableOpacity 
             style={styles.optionButton}
             onPress={() => handleRelationshipSelect('father')}
+            activeOpacity={0.8}
+            accessibilityRole="radio"
+            accessibilityLabel="I experienced the loss as a father"
+            accessibilityState={{ checked: false }}
           >
-            <Text style={styles.optionText}>I experienced the loss as a father</Text>
+            <View style={styles.optionContent}>
+              <Ionicons name="man-outline" size={20} color="#5B4B8A" style={styles.optionIcon} />
+              <Text style={styles.optionText}>I experienced the loss as a father</Text>
+            </View>
           </TouchableOpacity>
           
           <TouchableOpacity 
             style={styles.optionButton}
             onPress={() => handleRelationshipSelect('other')}
+            activeOpacity={0.8}
+            accessibilityRole="radio"
+            accessibilityLabel="Other relationship to the loss"
+            accessibilityState={{ checked: false }}
           >
-            <Text style={styles.optionText}>Other relationship to the loss</Text>
+            <View style={styles.optionContent}>
+              <Ionicons name="people-outline" size={20} color="#5B4B8A" style={styles.optionIcon} />
+              <Text style={styles.optionText}>Other relationship to the loss</Text>
+            </View>
           </TouchableOpacity>
         </View>
       </View>
@@ -109,10 +131,24 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     paddingVertical: 20,
+    // Shadow to provide visual depth without relying on hover states
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  optionContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  optionIcon: {
+    marginRight: 12,
   },
   optionText: {
     fontSize: 16,
     color: '#3D3D3D', // neutral-dark color
     fontWeight: '500',
+    flex: 1,
   },
 });

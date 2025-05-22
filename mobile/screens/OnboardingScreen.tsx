@@ -7,6 +7,7 @@ import { useApp } from '../contexts/AppContext';
 
 type OnboardingStackParamList = {
   Welcome: undefined;
+  Explanation: undefined;
   Relationship: undefined;
   Consent: undefined;
   Tagging: undefined;
@@ -38,7 +39,9 @@ export default function OnboardingScreen() {
       <View style={styles.footer}>
         <TouchableOpacity 
           style={styles.button}
-          onPress={() => navigation.navigate('Relationship')}
+          onPress={() => navigation.navigate('Explanation')}
+          accessibilityRole="button"
+          accessibilityLabel="Begin onboarding"
         >
           <Text style={styles.buttonText}>Begin</Text>
         </TouchableOpacity>

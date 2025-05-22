@@ -74,11 +74,15 @@ function TabNavigator() {
   );
 }
 
+// Import our new explanation screen
+import ExplanationScreen from '../screens/ExplanationScreen';
+
 // Onboarding stack navigator
 function OnboardingNavigator() {
   return (
     <OnboardingStack.Navigator screenOptions={{ headerShown: false }}>
       <OnboardingStack.Screen name="Welcome" component={OnboardingScreen} />
+      <OnboardingStack.Screen name="Explanation" component={ExplanationScreen} />
       <OnboardingStack.Screen name="Relationship" component={RelationshipScreen} />
       <OnboardingStack.Screen name="Consent" component={ConsentScreen} />
       <OnboardingStack.Screen name="Tagging" component={TaggingScreen} />
