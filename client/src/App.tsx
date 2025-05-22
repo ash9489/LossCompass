@@ -21,7 +21,7 @@ function Router() {
       <Route path="/ai-therapist" component={AITherapist} />
       <Route path="/community" component={Community} />
       <Route path="/journal" component={Journal} />
-      <Route path="/resources" component={Resources} />
+      {/* Resources tab removed for MVP */}
       <Route path="/profile" component={Profile} />
       <Route path="/breathe" component={Breathe} />
       <Route component={NotFound} />

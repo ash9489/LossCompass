@@ -8,7 +8,7 @@ export default function BottomNavigation() {
     { id: 'home', icon: 'home', label: 'Home', path: '/' },
     { id: 'community', icon: 'users', label: 'Community', path: '/community' },
     { id: 'journal', icon: 'book', label: 'Journal', path: '/journal' },
-    { id: 'resources', icon: 'heart', label: 'Resources', path: '/resources' },
+    // Resources tab removed for MVP
   ];
 
   return (
