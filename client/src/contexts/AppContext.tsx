@@ -166,11 +166,11 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   ];
   
   // Initialize featured stories
-  const featuredStories: Story[] = [
+  const [featuredStories, setFeaturedStories] = useState<Story[]>([
     {
       id: '1',
       author: 'Anonymous',
-      location: 'Michigan',
+      location: 'r/miscarriage',
       timeAgo: '2 days ago',
       content: "After my third miscarriage, I felt so isolated. No one in my family knew what to say, and I couldn't blame them. Finding this community has been the first time I've felt truly understood...",
       likes: 24,
@@ -179,13 +179,32 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     {
       id: '2',
       author: 'Anonymous',
-      location: 'Oregon',
+      location: 'r/pregnancyloss',
       timeAgo: '1 week ago',
       content: "It's been two months since our stillbirth. I've started taking small walks every morning, and for the first time since it happened, I noticed the color of the sky today. It was the most vivid blue...",
       likes: 37,
       comments: 8
     }
-  ];
+  ]);
+  
+  // Fetch featured stories from Reddit
+  useEffect(() => {
+    const fetchFeaturedStories = async () => {
+      try {
+        const response = await fetch('/api/reddit/stories');
+        if (response.ok) {
+          const data = await response.json();
+          if (data && data.length > 0) {
+            setFeaturedStories(data);
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching featured stories:", error);
+      }
+    };
+    
+    fetchFeaturedStories();
+  }, []);
   
   // Initialize resources
   const resources: Resource[] = [
@@ -235,6 +254,21 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   // Fetch community posts
   const fetchCommunityPosts = async () => {
     try {
+      // First try to get posts from our Reddit integration
+      try {
+        const redditResponse = await fetch('/api/reddit/community');
+        if (redditResponse.ok) {
+          const redditData = await redditResponse.json();
+          if (redditData && redditData.length > 0) {
+            setCommunityPosts(redditData);
+            return;
+          }
+        }
+      } catch (redditError) {
+        console.log("Falling back to local posts:", redditError);
+      }
+      
+      // Fall back to local storage if Reddit integration fails
       const response = await fetch('/api/community');
       if (response.ok) {
         const data = await response.json();
