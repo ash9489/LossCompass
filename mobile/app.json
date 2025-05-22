@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Loss",
-    "slug": "loss",
+    "slug": "loss-support-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -9,22 +9,30 @@
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#FFFBF5"
+      "backgroundColor": "#A99ED1"
+    },
+    "updates": {
+      "fallbackToCacheTimeout": 0
     },
     "assetBundlePatterns": [
       "**/*"
     ],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.lossapp.support"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FFFBF5"
-      }
+        "backgroundColor": "#A99ED1"
+      },
+      "package": "com.lossapp.support"
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "description": "A compassionate mobile application designed to support individuals experiencing pregnancy loss, offering AI-assisted emotional support, anonymous community connections, and holistic healing resources.",
+    "privacy": "unlisted",
+    "primaryColor": "#A99ED1"
   }
 }
