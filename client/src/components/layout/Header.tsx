@@ -11,16 +11,25 @@ export default function Header() {
         return 'Community';
       case 'journal':
         return 'Journal';
-      case 'resources':
-        return 'Resources';
       default:
         return 'Loss';
     }
   };
 
   return (
-    <header className="px-6 pt-12 pb-4 bg-neutral-cream relative z-10">
-      <div className="flex justify-between items-center">
+    <header className="pt-0 bg-neutral-cream relative z-10">
+      {/* Beta Banner */}
+      <div className="bg-primary text-white px-4 py-2 text-center text-sm flex items-center justify-center">
+        <span className="font-medium mr-2">Beta Version</span>
+        <button 
+          className="underline text-white ml-2 text-xs font-medium"
+          onClick={() => window.open('/feedback', '_self')}
+        >
+          Share Feedback
+        </button>
+      </div>
+      
+      <div className="px-6 pt-6 pb-4 flex justify-between items-center">
         <h1 className="font-serif text-2xl text-primary-dark">{getTitle()}</h1>
         <Link to="/profile" className="block">
           <button className="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center hover:bg-neutral-light transition-colors">
