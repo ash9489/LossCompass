@@ -10,6 +10,7 @@ import {
 } from "@shared/schema";
 import OpenAI from "openai";
 import z from "zod";
+import { getFeaturedStories, getCommunityPosts } from "./services/redditService";
 
 // Initialize OpenAI client
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
@@ -101,6 +102,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Reddit integration routes
+  app.get("/api/reddit/stories", async (req, res) => {
+    try {
+      const stories = await getFeaturedStories();
+      res.json(stories);
+    } catch (error) {
+      console.error("Error fetching Reddit stories:", error);
+      res.status(500).json({ message: "Failed to fetch stories from Reddit" });
+    }
+  });
+
+  app.get("/api/reddit/community", async (req, res) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+      const posts = await getCommunityPosts(limit);
+      res.json(posts);
+    } catch (error) {
+      console.error("Error fetching Reddit community posts:", error);
+      res.status(500).json({ message: "Failed to fetch community posts from Reddit" });
+    }
+  });
+
   // Community post routes
   app.post("/api/community", async (req, res) => {
     try {
@@ -121,10 +144,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { limit, tag } = req.query;
       
       if (tag && typeof tag === 'string') {
+        // For now, we still use local storage for tag filtering
+        // In the future, we could add tag filtering to the Reddit API
         const posts = await storage.getCommunityPostsByTag(tag);
         return res.json(posts);
       }
       
+      // Try to get posts from Reddit first
+      try {
+        const limitNum = limit ? parseInt(limit as string) : 20;
+        const redditPosts = await getCommunityPosts(limitNum);
+        
+        if (redditPosts && redditPosts.length > 0) {
+          return res.json(redditPosts);
+        }
+      } catch (redditError) {
+        console.error("Failed to fetch from Reddit, falling back to local storage:", redditError);
+      }
+      
+      // Fall back to local storage if Reddit fails
       const limitNum = limit ? parseInt(limit as string) : undefined;
       const posts = await storage.getCommunityPosts(limitNum);
       res.json(posts);
