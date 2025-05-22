@@ -7,6 +7,7 @@ import { useApp } from '../contexts/AppContext';
 
 type OnboardingStackParamList = {
   Welcome: undefined;
+  Explanation: undefined;
   Relationship: undefined;
   Consent: undefined;
   Tagging: undefined;
@@ -71,15 +72,24 @@ export default function TaggingScreen() {
                 selectedTags.includes(tag) && styles.tagSelected
               ]}
               onPress={() => toggleTag(tag)}
+              activeOpacity={0.8}
+              accessibilityRole="checkbox"
+              accessibilityLabel={tag}
+              accessibilityState={{ checked: selectedTags.includes(tag) }}
             >
-              <Text 
-                style={[
-                  styles.tagText,
-                  selectedTags.includes(tag) && styles.tagTextSelected
-                ]}
-              >
-                {tag}
-              </Text>
+              <View style={styles.tagContent}>
+                {selectedTags.includes(tag) && (
+                  <Ionicons name="checkmark" size={14} color="white" style={styles.tagIcon} />
+                )}
+                <Text 
+                  style={[
+                    styles.tagText,
+                    selectedTags.includes(tag) && styles.tagTextSelected
+                  ]}
+                >
+                  {tag}
+                </Text>
+              </View>
             </TouchableOpacity>
           ))}
         </View>
@@ -89,6 +99,8 @@ export default function TaggingScreen() {
         <TouchableOpacity 
           style={styles.button}
           onPress={handleFinish}
+          accessibilityRole="button"
+          accessibilityLabel={selectedTags.length > 0 ? 'Continue with selected topics' : 'Skip topic selection for now'}
         >
           <Text style={styles.buttonText}>
             {selectedTags.length > 0 ? 'Continue' : 'Skip for now'}
@@ -142,10 +154,23 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 16,
     marginBottom: 8,
+    // Shadow to provide visual depth without relying on hover states
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
   },
   tagSelected: {
     backgroundColor: '#A99ED1', // primary color
     borderColor: '#A99ED1',
+  },
+  tagContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  tagIcon: {
+    marginRight: 4,
   },
   tagText: {
     fontSize: 14,
