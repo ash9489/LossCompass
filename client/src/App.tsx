@@ -13,6 +13,7 @@ import Journal from "@/pages/journal";
 import Resources from "@/pages/resources";
 import Profile from "@/pages/profile";
 import Breathe from "@/pages/breathe";
+import Feedback from "@/pages/feedback";
 
 function Router() {
   return (
@@ -24,6 +25,7 @@ function Router() {
       {/* Resources tab removed for MVP */}
       <Route path="/profile" component={Profile} />
       <Route path="/breathe" component={Breathe} />
+      <Route path="/feedback" component={Feedback} />
       <Route component={NotFound} />
     </Switch>
   );

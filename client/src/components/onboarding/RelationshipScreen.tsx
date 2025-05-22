@@ -44,7 +44,7 @@ export default function RelationshipScreen() {
           <Button
             variant="outline"
             onClick={() => handleRelationshipSelect('father')}
-            className="w-full bg-white border border-neutral-light rounded-xl py-6 px-4 text-left font-medium text-neutral-dark hover:bg-primary-light hover:text-white transition duration-200 h-auto justify-start"
+            className="w-full bg-white border border-neutral-light rounded-xl py-6 px-4 text-left font-medium text-neutral-dark h-auto justify-start shadow-sm focus:outline-none focus:ring-2 focus:ring-primary active:bg-primary-light active:text-white"
           >
             I experienced the loss as a father
           </Button>
@@ -52,7 +52,7 @@ export default function RelationshipScreen() {
           <Button
             variant="outline"
             onClick={() => handleRelationshipSelect('other')}
-            className="w-full bg-white border border-neutral-light rounded-xl py-6 px-4 text-left font-medium text-neutral-dark hover:bg-primary-light hover:text-white transition duration-200 h-auto justify-start"
+            className="w-full bg-white border border-neutral-light rounded-xl py-6 px-4 text-left font-medium text-neutral-dark h-auto justify-start shadow-sm focus:outline-none focus:ring-2 focus:ring-primary active:bg-primary-light active:text-white"
           >
             Other relationship to the loss
           </Button>
