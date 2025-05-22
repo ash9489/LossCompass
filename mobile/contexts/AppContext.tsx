@@ -209,27 +209,43 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     }
   ];
   
-  // Initialize featured stories
-  const featuredStories: Story[] = [
-    {
-      id: '1',
-      author: 'Anonymous',
-      location: 'Michigan',
-      timeAgo: '2 days ago',
-      content: "After my third miscarriage, I felt so isolated. No one in my family knew what to say, and I couldn't blame them. Finding this community has been the first time I've felt truly understood...",
-      likes: 24,
-      comments: 12
-    },
-    {
-      id: '2',
-      author: 'Anonymous',
-      location: 'Oregon',
-      timeAgo: '1 week ago',
-      content: "It's been two months since our stillbirth. I've started taking small walks every morning, and for the first time since it happened, I noticed the color of the sky today. It was the most vivid blue...",
-      likes: 37,
-      comments: 8
+  // Initialize with empty array, will be populated in useEffect
+  const [featuredStories, setFeaturedStories] = useState<Story[]>([]);
+  
+  // Fetch featured stories from Reddit
+  const fetchFeaturedStories = async () => {
+    try {
+      const response = await fetch('http://localhost:5000/api/reddit/stories');
+      if (!response.ok) {
+        throw new Error('Network response was not ok');
+      }
+      const data = await response.json();
+      setFeaturedStories(data);
+    } catch (error) {
+      console.error("Error fetching featured stories:", error);
+      // Fallback content if API fails
+      setFeaturedStories([
+        {
+          id: '1',
+          author: 'Anonymous',
+          location: 'Michigan',
+          timeAgo: '2 days ago',
+          content: "After my third miscarriage, I felt so isolated. No one in my family knew what to say, and I couldn't blame them. Finding this community has been the first time I've felt truly understood...",
+          likes: 24,
+          comments: 12
+        },
+        {
+          id: '2',
+          author: 'Anonymous',
+          location: 'Oregon',
+          timeAgo: '1 week ago',
+          content: "It's been two months since our stillbirth. I've started taking small walks every morning, and for the first time since it happened, I noticed the color of the sky today. It was the most vivid blue...",
+          likes: 37,
+          comments: 8
+        }
+      ]);
     }
-  ];
+  };
   
   // Initialize resources
   const resources: Resource[] = [
@@ -274,8 +290,17 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   // Fetch community posts from API
   const fetchCommunityPosts = async () => {
     try {
-      // For demo purposes, we'll use mock data
-      const mockPosts: CommunityPost[] = [
+      // Use our Reddit integration to fetch real community posts
+      const response = await fetch('http://localhost:5000/api/reddit/community');
+      if (!response.ok) {
+        throw new Error('Network response was not ok');
+      }
+      const data = await response.json();
+      setCommunityPosts(data);
+    } catch (error) {
+      console.error("Error fetching community posts:", error);
+      // If fetch fails, still provide some content for users
+      setCommunityPosts([
         {
           id: 1,
           userId: 1,
@@ -293,21 +318,8 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
           likes: 8,
           comments: 4,
           createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000)
-        },
-        {
-          id: 3,
-          userId: 1,
-          content: "After my third miscarriage, I felt so isolated. No one in my family knew what to say, and I couldn't blame them. Finding this community has been the first time I've felt truly understood...",
-          tags: ["miscarriage", "support"],
-          likes: 12,
-          comments: 6,
-          createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000)
         }
-      ];
-      
-      setCommunityPosts(mockPosts);
-    } catch (error) {
-      console.error("Error fetching community posts:", error);
+      ]);
     }
   };
   
