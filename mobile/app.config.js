@@ -15,7 +15,7 @@ export default {
   ],
   ios: {
     supportsTablet: true,
-    bundleIdentifier: 'com.yourdomain.loss',
+    bundleIdentifier: 'com.lossapp.support',
     buildNumber: '1',
     infoPlist: {
       NSCameraUsageDescription: 'This app uses the camera to allow users to upload profile pictures.',
@@ -28,7 +28,7 @@ export default {
       foregroundImage: './assets/adaptive-icon.png',
       backgroundColor: '#FFFBF5'
     },
-    package: 'com.yourdomain.loss',
+    package: 'com.lossapp.support',
     versionCode: 1,
     permissions: [
       'CAMERA',
