@@ -233,7 +233,7 @@ export default function MessageBubble({ role, content, isTyping = false }: Messa
               <i className="fas fa-comment-dots text-white text-sm"></i>
             </div>
           )}
-          {index > 0 && <div className="w-8"></div>}
+          {index > 0 && <div className="w-8 flex-shrink-0"></div>}
           <div className={`bg-white rounded-xl p-3 max-w-[80%] shadow-sm ${index === 0 ? 'rounded-bl-none' : ''}`}>
             {index === currentBubbleIndex ? (
               isTyping ? (
