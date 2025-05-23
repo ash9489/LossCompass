@@ -246,10 +246,10 @@ export default function MessageBubble({ role, content, isTyping = false }: Messa
                 </div>
               ) : (
                 <div className="relative">
-                  <p className="text-sm">{displayedText}</p>
-                  {!isComplete && (
-                    <span className="typing-cursor absolute"></span>
-                  )}
+                  <p className="text-sm inline-flex items-center">
+                    {displayedText}
+                    {!isComplete && <span className="typing-cursor"></span>}
+                  </p>
                 </div>
               )
             ) : (

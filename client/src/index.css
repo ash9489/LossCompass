@@ -148,11 +148,13 @@
 .typing-cursor {
   display: inline-block;
   width: 2px;
-  height: 16px;
+  height: 14px;
   background-color: #999;
-  margin-left: 2px;
+  margin-left: 0;
   animation: blink 0.8s infinite;
-  vertical-align: middle;
+  vertical-align: text-bottom;
+  position: relative;
+  top: 2px;
 }
 
 @keyframes blink {
