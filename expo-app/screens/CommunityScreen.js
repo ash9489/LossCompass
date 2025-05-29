@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   SafeAreaView,
   RefreshControl,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -23,34 +24,32 @@ export default function CommunityScreen({ navigation }) {
 
   const loadCommunityPosts = async () => {
     try {
-      const url = selectedTag 
-        ? `/api/community?tag=${selectedTag}`
-        : '/api/reddit/community';
+      console.log('Loading community posts...');
       
+      // Use your Replit backend URL - you'll need to replace this with your actual deployed URL
+      const backendUrl = 'https://your-replit-app-name.replit.app'; // Update this!
+      const url = selectedTag 
+        ? `${backendUrl}/api/community?tag=${selectedTag}`
+        : `${backendUrl}/api/reddit/community`;
+      
+      console.log('Fetching from:', url);
       const response = await fetch(url);
+      
+      if (!response.ok) {
+        throw new Error(`API request failed with status ${response.status}`);
+      }
+      
       const data = await response.json();
+      console.log('Community posts loaded:', data.length, 'posts');
       setPosts(data);
     } catch (error) {
       console.error('Error loading community posts:', error);
-      // Fallback posts for offline use
-      setPosts([
-        {
-          id: 1,
-          content: "Today marks 3 months since our loss. I wanted to share that while the pain is still there, I'm learning to carry it with more grace. To anyone reading this who is in the early days - be gentle with yourself.",
-          tags: ['grief', 'healing'],
-          likes: 24,
-          comments: 8,
-          createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-        },
-        {
-          id: 2,
-          content: "After two losses, we finally found a support group in our area. If you're hesitating about reaching out for help, this is your sign to take that step. You don't have to do this alone.",
-          tags: ['support', 'hope'],
-          likes: 18,
-          comments: 5,
-          createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-        },
-      ]);
+      
+      // Show error to user
+      alert(`Unable to load community posts: ${error.message}\n\nPlease check your internet connection and try again.`);
+      
+      // Set empty array instead of fallback data
+      setPosts([]);
     }
   };
 
@@ -163,7 +162,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFBF5',
   },
   header: {
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === 'ios' ? 8 : 20,
     paddingBottom: 16,
   },
   headerTitle: {

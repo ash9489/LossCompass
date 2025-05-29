@@ -9,6 +9,8 @@ import {
   SafeAreaView,
   KeyboardAvoidingView,
   Platform,
+  Alert,
+  Keyboard,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -28,31 +30,45 @@ export default function AITherapistScreen({ navigation }) {
   const sendMessage = async () => {
     if (!inputText.trim()) return;
 
+    const messageContent = inputText.trim();
     const userMessage = {
       id: Date.now(),
       role: 'user',
-      content: inputText.trim(),
+      content: messageContent,
       timestamp: new Date().toISOString(),
     };
 
     setMessages(prev => [...prev, userMessage]);
     setInputText('');
     setIsTyping(true);
+    
+    // Dismiss keyboard
+    Keyboard.dismiss();
 
     try {
-      // Replace with your actual API endpoint
-      const response = await fetch('/api/ai/message', {
+      console.log('Sending message to AI API...');
+      
+      // Use your Replit backend URL - you'll need to replace this with your actual deployed URL
+      const backendUrl = 'https://your-replit-app-name.replit.app'; // Update this!
+      const response = await fetch(`${backendUrl}/api/ai/message`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           userId: 1,
-          message: inputText.trim(),
+          message: messageContent,
         }),
       });
 
+      console.log('API Response status:', response.status);
+
+      if (!response.ok) {
+        throw new Error(`API request failed with status ${response.status}`);
+      }
+
       const data = await response.json();
+      console.log('AI Response received:', data);
 
       const aiMessage = {
         id: Date.now() + 1,
@@ -64,10 +80,17 @@ export default function AITherapistScreen({ navigation }) {
       setMessages(prev => [...prev, aiMessage]);
     } catch (error) {
       console.error('Error sending message:', error);
+      
+      // Show user-friendly error with debugging info
+      Alert.alert(
+        'Connection Error',
+        'Unable to connect to AI service. Please check your internet connection and try again.\n\nError: ' + error.message
+      );
+      
       const fallbackMessage = {
         id: Date.now() + 1,
         role: 'ai',
-        content: "I'm having trouble responding right now. Please try again in a moment.",
+        content: "I'm having trouble connecting right now. Please check your internet connection and try again.",
         timestamp: new Date().toISOString(),
       };
       setMessages(prev => [...prev, fallbackMessage]);
@@ -113,26 +136,28 @@ export default function AITherapistScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView 
-        style={styles.container}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Ionicons name="arrow-back" size={24} color="#6B4E3D" />
-          </TouchableOpacity>
-          <View style={styles.headerInfo}>
-            <Text style={styles.headerTitle}>AI Therapist</Text>
-            <Text style={styles.headerSubtitle}>Available 24/7 for support</Text>
-          </View>
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <Ionicons name="arrow-back" size={24} color="#6B4E3D" />
+        </TouchableOpacity>
+        <View style={styles.headerInfo}>
+          <Text style={styles.headerTitle}>AI Therapist</Text>
+          <Text style={styles.headerSubtitle}>Available 24/7 for support</Text>
         </View>
+      </View>
 
+      <KeyboardAvoidingView 
+        style={styles.keyboardContainer}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+      >
         {/* Messages */}
         <ScrollView
           ref={scrollViewRef}
           style={styles.messagesContainer}
           contentContainerStyle={styles.messagesContent}
+          keyboardShouldPersistTaps="handled"
         >
           {messages.map(renderMessage)}
           {isTyping && (
@@ -156,6 +181,9 @@ export default function AITherapistScreen({ navigation }) {
             placeholder="Type your message..."
             multiline
             maxLength={500}
+            returnKeyType="send"
+            blurOnSubmit={false}
+            onSubmitEditing={sendMessage}
           />
           <TouchableOpacity
             style={[styles.sendButton, !inputText.trim() && styles.sendButtonDisabled]}
@@ -178,10 +206,15 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    paddingTop: Platform.OS === 'ios' ? 8 : 16,
     backgroundColor: 'white',
     borderBottomWidth: 1,
     borderBottomColor: '#E5E5E5',
+  },
+  keyboardContainer: {
+    flex: 1,
   },
   headerInfo: {
     marginLeft: 16,
