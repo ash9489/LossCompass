@@ -48,8 +48,8 @@ export default function AITherapistScreen({ navigation }) {
     try {
       console.log('Sending message to AI API...');
       
-      // Use your Replit backend URL - you'll need to replace this with your actual deployed URL
-      const backendUrl = 'https://your-replit-app-name.replit.app'; // Update this!
+      // Your actual Replit backend URL
+      const backendUrl = 'https://workspace--ashwin45.replit.app';
       const response = await fetch(`${backendUrl}/api/ai/message`, {
         method: 'POST',
         headers: {

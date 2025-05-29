@@ -26,8 +26,8 @@ export default function CommunityScreen({ navigation }) {
     try {
       console.log('Loading community posts...');
       
-      // Use your Replit backend URL - you'll need to replace this with your actual deployed URL
-      const backendUrl = 'https://your-replit-app-name.replit.app'; // Update this!
+      // Your actual Replit backend URL
+      const backendUrl = 'https://workspace--ashwin45.replit.app';
       const url = selectedTag 
         ? `${backendUrl}/api/community?tag=${selectedTag}`
         : `${backendUrl}/api/reddit/community`;
