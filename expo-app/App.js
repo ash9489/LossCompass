@@ -1,50 +1,48 @@
 import React from 'react';
-import { View, Text, StyleSheet, SafeAreaView } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StatusBar } from 'expo-status-bar';
+import { Ionicons } from '@expo/vector-icons';
+
+// Import screens
+import HomeScreen from './screens/HomeScreen';
+import AITherapistScreen from './screens/AITherapistScreen';
+import CommunityScreen from './screens/CommunityScreen';
+import JournalScreen from './screens/JournalScreen';
+
+const Tab = createBottomTabNavigator();
 
 export default function App() {
   return (
-    <SafeAreaView style={styles.container}>
+    <NavigationContainer>
       <StatusBar style="auto" />
-      <View style={styles.content}>
-        <Text style={styles.title}>Loss</Text>
-        <Text style={styles.subtitle}>Compassionate Pregnancy Loss Support</Text>
-        <Text style={styles.description}>
-          Your mobile app is connected and working! 
-          We're testing the basic connection first.
-        </Text>
-      </View>
-    </SafeAreaView>
+      <Tab.Navigator
+        screenOptions={({ route }) => ({
+          tabBarIcon: ({ focused, color, size }) => {
+            let iconName;
+
+            if (route.name === 'Home') {
+              iconName = focused ? 'home' : 'home-outline';
+            } else if (route.name === 'AI Therapist') {
+              iconName = focused ? 'chatbubbles' : 'chatbubbles-outline';
+            } else if (route.name === 'Community') {
+              iconName = focused ? 'people' : 'people-outline';
+            } else if (route.name === 'Journal') {
+              iconName = focused ? 'book' : 'book-outline';
+            }
+
+            return <Ionicons name={iconName} size={size} color={color} />;
+          },
+          tabBarActiveTintColor: '#8B5A3C',
+          tabBarInactiveTintColor: 'gray',
+          headerShown: false,
+        })}
+      >
+        <Tab.Screen name="Home" component={HomeScreen} />
+        <Tab.Screen name="AI Therapist" component={AITherapistScreen} />
+        <Tab.Screen name="Community" component={CommunityScreen} />
+        <Tab.Screen name="Journal" component={JournalScreen} />
+      </Tab.Navigator>
+    </NavigationContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FFFBF5',
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#6B4E3D',
-    marginBottom: 10,
-  },
-  subtitle: {
-    fontSize: 18,
-    color: '#8B5A3C',
-    textAlign: 'center',
-    marginBottom: 20,
-  },
-  description: {
-    fontSize: 16,
-    color: '#333',
-    textAlign: 'center',
-    lineHeight: 24,
-  },
-});
