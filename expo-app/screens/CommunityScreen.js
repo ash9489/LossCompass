@@ -26,8 +26,8 @@ export default function CommunityScreen({ navigation }) {
     try {
       console.log('Loading community posts...');
       
-      // Connect to local development server
-      const backendUrl = 'http://192.168.68.62:5000';
+      // Connect to your deployed Replit backend
+      const backendUrl = 'https://workspace--ashwin45.replit.app';
       const url = selectedTag 
         ? `${backendUrl}/api/community?tag=${selectedTag}`
         : `${backendUrl}/api/reddit/community`;

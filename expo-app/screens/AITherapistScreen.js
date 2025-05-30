@@ -48,8 +48,8 @@ export default function AITherapistScreen({ navigation }) {
     try {
       console.log('Sending message to AI API...');
       
-      // Connect to local development server
-      const backendUrl = 'http://192.168.68.62:5000';
+      // Connect to your deployed Replit backend
+      const backendUrl = 'https://workspace--ashwin45.replit.app';
       const response = await fetch(`${backendUrl}/api/ai/message`, {
         method: 'POST',
         headers: {
@@ -149,8 +149,7 @@ export default function AITherapistScreen({ navigation }) {
 
       <KeyboardAvoidingView 
         style={styles.keyboardContainer}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : -50}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         {/* Messages */}
         <ScrollView
@@ -158,6 +157,7 @@ export default function AITherapistScreen({ navigation }) {
           style={styles.messagesContainer}
           contentContainerStyle={styles.messagesContent}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
         >
           {messages.map(renderMessage)}
           {isTyping && (
