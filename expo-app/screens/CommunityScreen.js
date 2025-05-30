@@ -27,7 +27,7 @@ export default function CommunityScreen({ navigation }) {
       console.log('Loading community posts...');
       
       // Connect to your deployed Replit backend
-      const backendUrl = 'https://workspace--ashwin45.replit.app';
+      const backendUrl = 'https://loss-compass-ashwin45.replit.app';
       const url = selectedTag 
         ? `${backendUrl}/api/community?tag=${selectedTag}`
         : `${backendUrl}/api/reddit/community`;

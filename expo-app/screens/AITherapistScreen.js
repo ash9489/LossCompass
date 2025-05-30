@@ -49,7 +49,7 @@ export default function AITherapistScreen({ navigation }) {
       console.log('Sending message to AI API...');
       
       // Connect to your deployed Replit backend
-      const backendUrl = 'https://workspace--ashwin45.replit.app';
+      const backendUrl = 'https://loss-compass-ashwin45.replit.app';
       const response = await fetch(`${backendUrl}/api/ai/message`, {
         method: 'POST',
         headers: {
