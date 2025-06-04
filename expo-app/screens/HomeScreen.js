@@ -71,8 +71,16 @@ export default function HomeScreen({ navigation }) {
       <ScrollView style={styles.scrollView}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.greeting}>Hello</Text>
-          <Text style={styles.subtitle}>How are you feeling today?</Text>
+          <View style={styles.headerLeft}>
+            <Text style={styles.greeting}>Hello</Text>
+            <Text style={styles.subtitle}>How are you feeling today?</Text>
+          </View>
+          <TouchableOpacity 
+            style={styles.profileButton}
+            onPress={() => navigation.navigate('Profile')}
+          >
+            <Ionicons name="person-circle-outline" size={32} color="#8B4513" />
+          </TouchableOpacity>
         </View>
 
         {/* Tools Section */}
@@ -147,8 +155,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
     padding: 24,
     paddingBottom: 16,
+  },
+  headerLeft: {
+    flex: 1,
   },
   greeting: {
     fontSize: 32,
@@ -160,6 +174,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#8B5A3C',
     marginTop: 4,
+  },
+  profileButton: {
+    padding: 8,
   },
   section: {
     padding: 24,
