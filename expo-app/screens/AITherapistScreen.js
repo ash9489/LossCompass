@@ -70,14 +70,33 @@ export default function AITherapistScreen({ navigation }) {
       const data = await response.json();
       console.log('AI Response received:', data);
 
+      // Create AI message and animate typing
       const aiMessage = {
         id: Date.now() + 1,
         role: 'ai',
-        content: data.response,
+        content: '',
         timestamp: data.timestamp,
+        isTyping: true,
       };
 
       setMessages(prev => [...prev, aiMessage]);
+      
+      // Animate the text appearing gradually for smoother flow
+      const fullText = data.response;
+      let currentText = '';
+      
+      for (let i = 0; i <= fullText.length; i++) {
+        setTimeout(() => {
+          currentText = fullText.substring(0, i);
+          setMessages(prev => 
+            prev.map(msg => 
+              msg.id === aiMessage.id 
+                ? { ...msg, content: currentText, isTyping: i < fullText.length }
+                : msg
+            )
+          );
+        }, i * 30); // 30ms delay between characters for smooth typing
+      }
     } catch (error) {
       console.error('Error sending message:', error);
       
@@ -87,13 +106,32 @@ export default function AITherapistScreen({ navigation }) {
         'Unable to connect to AI service. Please check your internet connection and try again.\n\nError: ' + error.message
       );
       
+      // Create fallback message with smooth typing
       const fallbackMessage = {
         id: Date.now() + 1,
         role: 'ai',
-        content: "I'm having trouble connecting right now. Please check your internet connection and try again.",
+        content: '',
         timestamp: new Date().toISOString(),
+        isTyping: true,
       };
+      
       setMessages(prev => [...prev, fallbackMessage]);
+      
+      const fallbackText = "I'm having trouble connecting right now. Please check your internet connection and try again.";
+      let currentText = '';
+      
+      for (let i = 0; i <= fallbackText.length; i++) {
+        setTimeout(() => {
+          currentText = fallbackText.substring(0, i);
+          setMessages(prev => 
+            prev.map(msg => 
+              msg.id === fallbackMessage.id 
+                ? { ...msg, content: currentText, isTyping: i < fallbackText.length }
+                : msg
+            )
+          );
+        }, i * 30);
+      }
     } finally {
       setIsTyping(false);
     }
@@ -129,6 +167,13 @@ export default function AITherapistScreen({ navigation }) {
           <Text style={[styles.messageText, isUser ? styles.userText : styles.aiText]}>
             {message.content}
           </Text>
+          {message.isTyping && (
+            <View style={styles.typingIndicator}>
+              <View style={styles.typingDot} />
+              <View style={styles.typingDot} />
+              <View style={styles.typingDot} />
+            </View>
+          )}
         </View>
       </View>
     );
@@ -302,6 +347,19 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#999',
     fontStyle: 'italic',
+  },
+  typingIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  typingDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#999',
+    marginRight: 3,
+    opacity: 0.6,
   },
   inputContainer: {
     flexDirection: 'row',
