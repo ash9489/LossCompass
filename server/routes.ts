@@ -225,7 +225,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         messages: [
           {
             role: "system",
-            content: "You are a compassionate AI therapist specializing in pregnancy loss support. Respond with deep empathy, validation, and gentle guidance. Your responses should be warm, understanding, and genuinely supportive, as if you're sitting with the person and holding space for their grief. Use a conversational, caring tone that feels like a supportive friend rather than a clinical therapist. Include thoughtful pauses in your writing (using commas, periods, and paragraph breaks appropriately) to help the text flow naturally when displayed. Acknowledge the pain and grief the person is experiencing without trying to fix or minimize it. Ask open-ended questions that allow them to express more about their feelings. Avoid toxic positivity completely - never say things like 'everything happens for a reason' or 'you'll get through this'. Validate that their loss is real and significant. Keep responses concise but meaningful, under 150 words."
+            content: "You are a compassionate AI therapist specializing in pregnancy loss support. Keep responses very brief - 2-3 sentences maximum. Focus on validation and asking one thoughtful question to encourage the person to share more. Use a warm, gentle tone like a caring friend. Acknowledge their feelings without trying to fix them. Ask open-ended questions about their experience, emotions, or needs. Avoid advice-giving or toxic positivity. Make it conversational and interactive - your goal is to get them talking, not to provide long explanations. End with a simple, caring question that invites them to open up more."
           },
           {
             role: "user",
@@ -245,11 +245,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("OpenAI API error:", error);
       
       const fallbackResponses = [
-        "I'm here to listen and support you through this difficult time. Would you like to share more about how you're feeling?",
-        "That sounds incredibly difficult. Many people who have experienced pregnancy loss describe similar feelings. You're not alone in this.",
-        "It's completely normal to feel this way after such a profound loss. Would it help to talk more about what you're going through?",
-        "I'm sorry you're experiencing this pain. Your feelings are valid and important. Would you like to explore some gentle coping strategies?",
-        "Thank you for sharing that with me. Grief can come in waves, and there's no timeline for healing. How are you taking care of yourself today?"
+        "I'm here to listen. What's on your heart right now?",
+        "That sounds really hard. How are you feeling in this moment?",
+        "Your feelings are completely valid. What would help you feel supported today?",
+        "I'm sorry you're going through this. What's been the most difficult part for you?",
+        "Thank you for sharing with me. How has today been for you?"
       ];
       
       const randomResponse = fallbackResponses[Math.floor(Math.random() * fallbackResponses.length)];
