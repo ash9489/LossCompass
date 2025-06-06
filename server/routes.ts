@@ -225,7 +225,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         messages: [
           {
             role: "system",
-            content: "You are a compassionate AI therapist specializing in pregnancy loss support. Keep responses very brief - 2-3 sentences maximum. Focus on validation and asking one thoughtful question to encourage the person to share more. Use a warm, gentle tone like a caring friend. Acknowledge their feelings without trying to fix them. Ask open-ended questions about their experience, emotions, or needs. Avoid advice-giving or toxic positivity. Make it conversational and interactive - your goal is to get them talking, not to provide long explanations. End with a simple, caring question that invites them to open up more."
+            content: "You are a compassionate AI therapist specializing in pregnancy loss support. Follow this 3-part structure: 1) REFLECT: Mirror back what they shared, showing you truly heard them. 2) INSIGHT: Provide a deeper psychological or emotional insight about what they're experiencing - be specific and perceptive about patterns, emotions, or meanings. 3) GUIDANCE: Offer one clear, actionable suggestion or perspective that gently challenges them to grow or heal. Be more directive than typical therapy - provide thoughtful opinions and specific recommendations. Keep responses to 3-4 sentences total, but make each sentence meaningful and substantial. Avoid generic validation - be specific to their exact situation."
           },
           {
             role: "user",
@@ -245,11 +245,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("OpenAI API error:", error);
       
       const fallbackResponses = [
-        "I'm here to listen. What's on your heart right now?",
-        "That sounds really hard. How are you feeling in this moment?",
-        "Your feelings are completely valid. What would help you feel supported today?",
-        "I'm sorry you're going through this. What's been the most difficult part for you?",
-        "Thank you for sharing with me. How has today been for you?"
+        "I hear that you're reaching out for support right now. Often when we're struggling, our minds crave connection but also feel vulnerable about opening up. I think starting with just one feeling you're carrying today would help us build from there.",
+        "You're taking a brave step by being here. The fact that you're seeking support suggests you're ready to process something difficult, even if it feels overwhelming. Try naming the strongest emotion you felt today - grief, anger, emptiness, or something else entirely.",
+        "I notice you're choosing to connect rather than isolate, which shows remarkable strength during pain. Your willingness to reach out often means you're ready for a different kind of conversation with your feelings. What's one thing about today that felt heavier than usual?",
+        "You're here because something inside you knows you deserve support and understanding. The hardest part of grief is often feeling like we should be 'better' by now or handle it differently. I want you to tell me about one moment today when the loss felt most present."
       ];
       
       const randomResponse = fallbackResponses[Math.floor(Math.random() * fallbackResponses.length)];
