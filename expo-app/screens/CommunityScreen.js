@@ -8,6 +8,7 @@ import {
   SafeAreaView,
   RefreshControl,
   Platform,
+  Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -70,11 +71,28 @@ export default function CommunityScreen({ navigation }) {
     return `${Math.ceil(diffDays / 30)} months ago`;
   };
 
+  const openRedditPost = async (url) => {
+    if (url) {
+      const supported = await Linking.canOpenURL(url);
+      if (supported) {
+        await Linking.openURL(url);
+      }
+    }
+  };
+
   const renderPost = (post) => (
-    <View key={post.id} style={styles.postCard}>
+    <TouchableOpacity 
+      key={post.id} 
+      style={styles.postCard}
+      onPress={() => openRedditPost(post.redditUrl)}
+      activeOpacity={0.7}
+    >
       <View style={styles.postHeader}>
         <Text style={styles.postAuthor}>Anonymous</Text>
         <Text style={styles.postTime}>{formatDate(post.createdAt)}</Text>
+        {post.redditUrl && (
+          <Ionicons name="link-outline" size={16} color="#8B5A3C" />
+        )}
       </View>
       
       <Text style={styles.postContent}>{post.content}</Text>
@@ -99,8 +117,12 @@ export default function CommunityScreen({ navigation }) {
           <Ionicons name="chatbubble-outline" size={18} color="#8B5A3C" />
           <Text style={styles.actionText}>{post.comments}</Text>
         </TouchableOpacity>
+        
+        {post.redditUrl && (
+          <Text style={styles.viewOnRedditText}>Tap to view on Reddit</Text>
+        )}
       </View>
-    </View>
+    </TouchableOpacity>
   );
 
   return (
@@ -286,5 +308,11 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 6,
     elevation: 8,
+  },
+  viewOnRedditText: {
+    fontSize: 12,
+    color: '#8B5A3C',
+    fontStyle: 'italic',
+    marginLeft: 'auto',
   },
 });
