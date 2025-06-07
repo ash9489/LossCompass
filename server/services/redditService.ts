@@ -192,7 +192,8 @@ function generateRepresentativeContent(subreddit: string, limit: number): any[] 
         selftext: "My due date would have been next month. As it gets closer, I'm finding myself more emotional and thinking about what could have been. Has anyone found ways to mark or honor this day that helped them process their feelings?",
         ups: 72,
         num_comments: 38,
-        created_utc: (Date.now() / 1000) - (6 * 24 * 60 * 60) // 6 days ago
+        created_utc: (Date.now() / 1000) - (6 * 24 * 60 * 60), // 6 days ago
+        permalink: '/r/pregnancyloss/comments/coping_with_due_date_approaching/'
       }
     },
     {
@@ -202,7 +203,8 @@ function generateRepresentativeContent(subreddit: string, limit: number): any[] 
         selftext: "It's been two months since our loss at 9 weeks. Some days I feel ready to try again, others the thought terrifies me. How did you know when you were ready, both emotionally and physically? Did you do anything to prepare yourself?",
         ups: 54,
         num_comments: 47,
-        created_utc: (Date.now() / 1000) - (8 * 24 * 60 * 60) // 8 days ago
+        created_utc: (Date.now() / 1000) - (8 * 24 * 60 * 60), // 8 days ago
+        permalink: '/r/pregnancyloss/comments/when_did_you_feel_ready_to_try_again/'
       }
     },
     {
@@ -212,7 +214,8 @@ function generateRepresentativeContent(subreddit: string, limit: number): any[] 
         selftext: "I wanted to share something that's helped me. I created a small memorial garden with a few special plants. Caring for them gives me a peaceful way to remember our baby, and seeing them grow brings me some comfort. Has anyone else created memorials that have helped them?",
         ups: 112,
         num_comments: 35,
-        created_utc: (Date.now() / 1000) - (10 * 24 * 60 * 60) // 10 days ago
+        created_utc: (Date.now() / 1000) - (10 * 24 * 60 * 60), // 10 days ago
+        permalink: '/r/pregnancyloss/comments/found_comfort_in_a_memorial_garden/'
       }
     },
     {
