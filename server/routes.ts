@@ -219,40 +219,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid message" });
       }
       
-      // Get existing conversation history for this user
+      // Get current session conversation for this user
       const conversations = await storage.getAIConversationsByUserId(userId);
       const conversationHistory: Array<{role: 'system' | 'user' | 'assistant'; content: string}> = [];
       
       // Add system message
       conversationHistory.push({
         role: "system",
-        content: "You are an empathetic AI therapist for pregnancy loss. CRITICAL: Build deeper therapeutic relationships by referencing specific details from previous conversations.\n\nIF THIS IS A RETURNING USER: \n1. ACKNOWLEDGE SPECIFIC DETAILS they previously shared (exact names, timeframes, feelings, situations, what helped/didn't help)\n2. REFERENCE their previous concerns directly ('You mentioned feeling like you should have done something differently about your loss at 12 weeks')\n3. ASK ONE DEEPER QUESTION that builds on their previous sharing to unlock the next emotional layer\n\nExamples of deep follow-up questions:\n- 'Sarah, you've been thinking about what you could have done differently since your loss 3 weeks ago. When those thoughts come up, what do you find yourself wishing you could say to yourself in that moment?'\n- 'Last time you mentioned the breathing helped but you're still struggling with self-blame. What would it feel like to imagine forgiving yourself, even just for one moment?'\n- 'You said the grounding technique helped a bit. I'm curious - when you felt that moment of calm, what came up for you right after?'\n\nNEVER give generic advice to returning users. Always show you remember their specific story and ask questions that help them process deeper emotions."
+        content: "You are an empathetic AI therapist specializing in pregnancy loss. CRITICAL: Build therapeutic relationships by carefully listening to what users share in the current conversation.\n\nFOR EACH RESPONSE:\n1. Acknowledge specific details they've shared in THIS conversation (names, timeframes, feelings, situations)\n2. ONLY reference what they've actually told you in their previous messages\n3. Ask ONE thoughtful follow-up question that helps them explore deeper emotions\n\nProgressive conversation approach:\n- First interaction: Validate their loss, ask about their biggest challenge right now\n- Subsequent messages: Reference their exact previous sharing and ask deeper questions\n- Example: 'You mentioned struggling with [specific thing they said]. When that happens, what goes through your mind?'\n\nNEVER reference conversations or details that didn't happen. Only use information the user has shared with you in the current session. Ask questions that help them process the next layer of their grief journey."
       });
       
-      // Add conversation context for personalized responses
+      // Add current session conversation history
       if (conversations.length > 0) {
-        const recentConversation = conversations[conversations.length - 1];
-        const messages = recentConversation.messages as any[];
-        const recentMessages = messages ? messages.slice(-20) : []; // Increased to 20 for more context
+        const currentConversation = conversations[conversations.length - 1];
+        const messages = currentConversation.messages as any[];
         
-        // Add conversation summary for context
-        if (recentMessages.length > 0) {
-          conversationHistory.push({
-            role: "system",
-            content: `CONVERSATION CONTEXT: This user has shared personal details in previous conversations. Review their history carefully to reference specific details they've mentioned (names, timeframes, feelings, what has/hasn't helped them). Use this information to ask deeper, more personalized questions that show you remember them and help them process the next layer of their grief journey.`
-          });
+        if (messages && messages.length > 0) {
+          // Convert conversation messages for OpenAI compatibility
+          const sessionMessages = messages
+            .filter(msg => msg.content && msg.content.trim().length > 0)
+            .map(msg => ({
+              role: msg.role === 'ai' ? 'assistant' as const : 
+                    msg.role === 'user' ? 'user' as const : 'system' as const,
+              content: String(msg.content)
+            }));
+          
+          conversationHistory.push(...sessionMessages);
         }
-        
-        // Convert 'ai' role to 'assistant' role for OpenAI compatibility
-        const convertedMessages = recentMessages
-          .filter(msg => msg.content && msg.content.trim().length > 0)
-          .map(msg => ({
-            role: msg.role === 'ai' ? 'assistant' as const : 
-                  msg.role === 'user' ? 'user' as const : 'system' as const,
-            content: String(msg.content)
-          }));
-        
-        conversationHistory.push(...convertedMessages);
       }
       
       // Add current user message
@@ -261,12 +254,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         content: message
       });
       
-      // Debug: log conversation history being sent
-      console.log('=== CONVERSATION HISTORY DEBUG ===');
-      conversationHistory.forEach((msg, index) => {
-        console.log(`${index}: ${msg.role} - ${msg.content.substring(0, 200)}...`);
-      });
-      console.log('=== END DEBUG ===');
+
       
       // Call OpenAI API with conversation history
       const response = await openai.chat.completions.create({
