@@ -234,7 +234,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const recentConversation = conversations[conversations.length - 1];
         const messages = recentConversation.messages as any[];
         const recentMessages = messages ? messages.slice(-10) : [];
-        conversationHistory.push(...recentMessages);
+        
+        // Convert 'ai' role to 'assistant' role for OpenAI compatibility
+        const convertedMessages = recentMessages.map(msg => ({
+          role: msg.role === 'ai' ? 'assistant' : (msg.role as 'user' | 'assistant' | 'system'),
+          content: msg.content
+        }));
+        
+        conversationHistory.push(...convertedMessages);
       }
       
       // Add current user message
@@ -249,7 +256,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         messages: conversationHistory,
       });
       
-      const aiResponse = response.choices[0].message.content;
+      const aiResponse = response.choices[0].message.content || "";
       
       // Save conversation to storage
       let conversationId;
