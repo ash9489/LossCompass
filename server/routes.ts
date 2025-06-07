@@ -232,7 +232,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Add recent conversation history (last 10 messages to stay within token limits)
       if (conversations.length > 0) {
         const recentConversation = conversations[conversations.length - 1];
-        const recentMessages = (recentConversation.messages as any[]).slice(-10);
+        const messages = recentConversation.messages as any[];
+        const recentMessages = messages ? messages.slice(-10) : [];
         conversationHistory.push(...recentMessages);
       }
       

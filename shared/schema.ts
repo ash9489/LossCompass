@@ -69,7 +69,7 @@ export type AIConversation = typeof aiConversations.$inferSelect;
 
 // API Types
 export type Message = {
-  role: 'user' | 'ai';
+  role: 'user' | 'ai' | 'assistant';
   content: string;
   timestamp: string;
 };
