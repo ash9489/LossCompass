@@ -9,7 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import HomeScreen from './screens/HomeScreen';
 import AITherapistScreen from './screens/AITherapistScreen';
 import CommunityScreen from './screens/CommunityScreen';
-import JournalScreen from './screens/JournalScreen';
+
 import ProfileScreen from './screens/ProfileScreen';
 import ResourcesScreen from './screens/ResourcesScreen';
 import BreatheScreen from './screens/BreatheScreen';
@@ -31,8 +31,7 @@ function TabNavigator() {
             iconName = focused ? 'chatbubbles' : 'chatbubbles-outline';
           } else if (route.name === 'Community') {
             iconName = focused ? 'people' : 'people-outline';
-          } else if (route.name === 'Journal') {
-            iconName = focused ? 'book' : 'book-outline';
+
           } else if (route.name === 'Resources') {
             iconName = focused ? 'library' : 'library-outline';
           }
@@ -47,7 +46,7 @@ function TabNavigator() {
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="AI Therapist" component={AITherapistScreen} />
       <Tab.Screen name="Community" component={CommunityScreen} />
-      <Tab.Screen name="Journal" component={JournalScreen} />
+
       <Tab.Screen name="Resources" component={ResourcesScreen} />
     </Tab.Navigator>
   );

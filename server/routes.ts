@@ -219,26 +219,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid message" });
       }
       
-      // Call OpenAI API
+      // Get existing conversation history for this user
+      const conversations = await storage.getAIConversationsByUserId(userId);
+      const conversationHistory = [];
+      
+      // Add system message
+      conversationHistory.push({
+        role: "system",
+        content: "You are an empathetic AI therapist for pregnancy loss. Balance validation with practical help. Structure: 1) VALIDATE their exact feelings briefly ('Of course you're crying - this is devastating') 2) NORMALIZE their experience ('Grief has no timeline' or 'These waves of emotion are completely normal') 3) OFFER CONCRETE TOOLS immediately. Give specific techniques: '4-7-8 breathing: breathe in for 4, hold for 7, out for 8' or 'Try the 5-4-3-2-1 grounding: name 5 things you see, 4 you hear, 3 you touch, 2 you smell, 1 you taste' or actual journal prompts like 'Write: Today I miss you because...' Don't ask too many questions - people in grief need tools they can use right now. Provide 1-2 sentences of empathy, then give them something actionable they can do in the next 10 minutes. Be both caring and directive. Remember previous conversations to provide continuity and build on what the user has shared before."
+      });
+      
+      // Add recent conversation history (last 10 messages to stay within token limits)
+      if (conversations.length > 0) {
+        const recentConversation = conversations[conversations.length - 1];
+        const recentMessages = (recentConversation.messages as any[]).slice(-10);
+        conversationHistory.push(...recentMessages);
+      }
+      
+      // Add current user message
+      conversationHistory.push({
+        role: "user",
+        content: message
+      });
+      
+      // Call OpenAI API with conversation history
       const response = await openai.chat.completions.create({
         model: "gpt-4o",
-        messages: [
-          {
-            role: "system",
-            content: "You are an empathetic AI therapist for pregnancy loss. Balance validation with practical help. Structure: 1) VALIDATE their exact feelings briefly ('Of course you're crying - this is devastating') 2) NORMALIZE their experience ('Grief has no timeline' or 'These waves of emotion are completely normal') 3) OFFER CONCRETE TOOLS immediately. Give specific techniques: '4-7-8 breathing: breathe in for 4, hold for 7, out for 8' or 'Try the 5-4-3-2-1 grounding: name 5 things you see, 4 you hear, 3 you touch, 2 you smell, 1 you taste' or actual journal prompts like 'Write: Today I miss you because...' Don't ask too many questions - people in grief need tools they can use right now. Provide 1-2 sentences of empathy, then give them something actionable they can do in the next 10 minutes. Be both caring and directive."
-          },
-          {
-            role: "user",
-            content: message
-          }
-        ],
+        messages: conversationHistory,
       });
       
       const aiResponse = response.choices[0].message.content;
       
+      // Save conversation to storage
+      let conversationId;
+      if (conversations.length === 0) {
+        // Create new conversation
+        const newConversation = await storage.createAIConversation({
+          userId,
+          messages: [
+            { role: "user", content: message, timestamp: new Date().toISOString() },
+            { role: "ai", content: aiResponse, timestamp: new Date().toISOString() }
+          ]
+        });
+        conversationId = newConversation.id;
+      } else {
+        // Add to existing conversation
+        const existingConversation = conversations[conversations.length - 1];
+        await storage.addMessageToConversation(existingConversation.id, 
+          { role: "user", content: message, timestamp: new Date().toISOString() }
+        );
+        await storage.addMessageToConversation(existingConversation.id, 
+          { role: "ai", content: aiResponse, timestamp: new Date().toISOString() }
+        );
+        conversationId = existingConversation.id;
+      }
+      
       res.json({
         response: aiResponse,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
+        conversationId
       });
     } catch (error) {
       // If OpenAI is not available, provide a fallback response
