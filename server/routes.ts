@@ -221,7 +221,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Get existing conversation history for this user
       const conversations = await storage.getAIConversationsByUserId(userId);
-      const conversationHistory = [];
+      const conversationHistory: Array<{role: 'system' | 'user' | 'assistant'; content: string}> = [];
       
       // Add system message
       conversationHistory.push({
@@ -236,10 +236,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const recentMessages = messages ? messages.slice(-10) : [];
         
         // Convert 'ai' role to 'assistant' role for OpenAI compatibility
-        const convertedMessages = recentMessages.map(msg => ({
-          role: msg.role === 'ai' ? 'assistant' : (msg.role as 'user' | 'assistant' | 'system'),
-          content: msg.content
-        }));
+        const convertedMessages = recentMessages
+          .filter(msg => msg.content && msg.content.trim().length > 0)
+          .map(msg => ({
+            role: msg.role === 'ai' ? 'assistant' as const : 
+                  msg.role === 'user' ? 'user' as const : 'system' as const,
+            content: String(msg.content)
+          }));
         
         conversationHistory.push(...convertedMessages);
       }
@@ -249,6 +252,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         role: "user",
         content: message
       });
+      
+
       
       // Call OpenAI API with conversation history
       const response = await openai.chat.completions.create({
