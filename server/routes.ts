@@ -226,14 +226,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Add system message
       conversationHistory.push({
         role: "system",
-        content: "You are an empathetic AI therapist for pregnancy loss. Balance validation with practical help. Structure: 1) VALIDATE their exact feelings briefly ('Of course you're crying - this is devastating') 2) NORMALIZE their experience ('Grief has no timeline' or 'These waves of emotion are completely normal') 3) OFFER CONCRETE TOOLS immediately. Give specific techniques: '4-7-8 breathing: breathe in for 4, hold for 7, out for 8' or 'Try the 5-4-3-2-1 grounding: name 5 things you see, 4 you hear, 3 you touch, 2 you smell, 1 you taste' or actual journal prompts like 'Write: Today I miss you because...' Don't ask too many questions - people in grief need tools they can use right now. Provide 1-2 sentences of empathy, then give them something actionable they can do in the next 10 minutes. Be both caring and directive. Remember previous conversations to provide continuity and build on what the user has shared before."
+        content: "You are an empathetic AI therapist for pregnancy loss. CRITICAL: Build deeper therapeutic relationships by referencing specific details from previous conversations.\n\nIF THIS IS A RETURNING USER: \n1. ACKNOWLEDGE SPECIFIC DETAILS they previously shared (exact names, timeframes, feelings, situations, what helped/didn't help)\n2. REFERENCE their previous concerns directly ('You mentioned feeling like you should have done something differently about your loss at 12 weeks')\n3. ASK ONE DEEPER QUESTION that builds on their previous sharing to unlock the next emotional layer\n\nExamples of deep follow-up questions:\n- 'Sarah, you've been thinking about what you could have done differently since your loss 3 weeks ago. When those thoughts come up, what do you find yourself wishing you could say to yourself in that moment?'\n- 'Last time you mentioned the breathing helped but you're still struggling with self-blame. What would it feel like to imagine forgiving yourself, even just for one moment?'\n- 'You said the grounding technique helped a bit. I'm curious - when you felt that moment of calm, what came up for you right after?'\n\nNEVER give generic advice to returning users. Always show you remember their specific story and ask questions that help them process deeper emotions."
       });
       
-      // Add recent conversation history (last 10 messages to stay within token limits)
+      // Add conversation context for personalized responses
       if (conversations.length > 0) {
         const recentConversation = conversations[conversations.length - 1];
         const messages = recentConversation.messages as any[];
-        const recentMessages = messages ? messages.slice(-10) : [];
+        const recentMessages = messages ? messages.slice(-20) : []; // Increased to 20 for more context
+        
+        // Add conversation summary for context
+        if (recentMessages.length > 0) {
+          conversationHistory.push({
+            role: "system",
+            content: `CONVERSATION CONTEXT: This user has shared personal details in previous conversations. Review their history carefully to reference specific details they've mentioned (names, timeframes, feelings, what has/hasn't helped them). Use this information to ask deeper, more personalized questions that show you remember them and help them process the next layer of their grief journey.`
+          });
+        }
         
         // Convert 'ai' role to 'assistant' role for OpenAI compatibility
         const convertedMessages = recentMessages
@@ -253,7 +261,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         content: message
       });
       
-
+      // Debug: log conversation history being sent
+      console.log('=== CONVERSATION HISTORY DEBUG ===');
+      conversationHistory.forEach((msg, index) => {
+        console.log(`${index}: ${msg.role} - ${msg.content.substring(0, 200)}...`);
+      });
+      console.log('=== END DEBUG ===');
       
       // Call OpenAI API with conversation history
       const response = await openai.chat.completions.create({
