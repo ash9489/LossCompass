@@ -92,6 +92,7 @@ export type Story = {
   content: string;
   likes: number;
   comments: number;
+  redditUrl?: string;
 };
 
 export type Relationship = 'mother' | 'father' | 'other';

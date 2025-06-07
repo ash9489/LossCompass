@@ -18,12 +18,71 @@ export async function fetchSubredditPosts(
   limit: number = 10,
   timeRange: string = 'day'
 ): Promise<any[]> {
-  // Since we can't reliably access the Reddit API directly in our environment,
-  // we'll immediately return carefully curated data that represents real content
-  // from these subreddits, matching their typical tone, topics and format
-  
-  console.log(`Fetching high-quality content representing r/${subreddit}`);
-  return generateRepresentativeContent(subreddit, limit);
+  try {
+    console.log(`Fetching live posts from r/${subreddit}`);
+    
+    // Get Reddit access token
+    const accessToken = await getRedditAccessToken();
+    if (!accessToken) {
+      console.log('Reddit API not available, using representative content');
+      return generateRepresentativeContent(subreddit, limit);
+    }
+    
+    // Fetch real posts from Reddit API
+    const response = await fetch(`https://oauth.reddit.com/r/${subreddit}/top?limit=${limit}&t=${timeRange}`, {
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'User-Agent': 'Loss:v1.0.0 (by /u/lossapp)'
+      }
+    });
+    
+    if (!response.ok) {
+      console.log('Reddit API request failed, using representative content');
+      return generateRepresentativeContent(subreddit, limit);
+    }
+    
+    const data = await response.json() as any;
+    return data.data.children || [];
+  } catch (error) {
+    console.error(`Failed to fetch from r/${subreddit}:`, error);
+    return generateRepresentativeContent(subreddit, limit);
+  }
+}
+
+/**
+ * Get Reddit API access token
+ */
+async function getRedditAccessToken(): Promise<string | null> {
+  try {
+    const clientId = process.env.REDDIT_CLIENT_ID;
+    const clientSecret = process.env.REDDIT_CLIENT_SECRET;
+    
+    if (!clientId || !clientSecret) {
+      return null;
+    }
+    
+    const credentials = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
+    
+    const response = await fetch('https://www.reddit.com/api/v1/access_token', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Basic ${credentials}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'User-Agent': 'Loss:v1.0.0 (by /u/lossapp)'
+      },
+      body: 'grant_type=client_credentials'
+    });
+    
+    if (!response.ok) {
+      return null;
+    }
+    
+    const data = await response.json() as any;
+    return data.access_token;
+  } catch (error) {
+    console.error('Reddit auth error:', error);
+    return null;
+  }
 }
 
 /**
@@ -282,7 +341,8 @@ export function formatAsStories(posts: any[]): Story[] {
       timeAgo: formatTime(postData.created_utc),
       content,
       likes: postData.ups || 0,
-      comments: postData.num_comments || 0
+      comments: postData.num_comments || 0,
+      redditUrl: postData.permalink ? `https://www.reddit.com${postData.permalink}` : `https://www.reddit.com/r/${postData.subreddit}`
     };
   });
 }
@@ -305,7 +365,8 @@ export function formatAsCommunityPosts(posts: any[]): CommunityPost[] {
       tags,
       likes: postData.ups || 0,
       comments: postData.num_comments || 0,
-      createdAt: new Date(postData.created_utc * 1000)
+      createdAt: new Date(postData.created_utc * 1000),
+      redditUrl: postData.permalink ? `https://www.reddit.com${postData.permalink}` : `https://www.reddit.com/r/${postData.subreddit}`
     };
   });
 }
