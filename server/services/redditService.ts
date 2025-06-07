@@ -101,7 +101,8 @@ function generateRepresentativeContent(subreddit: string, limit: number): any[] 
         selftext: "I lost my baby at 10 weeks last month. This was our second loss in a year, and I'm struggling to find ways to process my grief. Some days I feel almost normal, and others I can't stop crying. Have any of you found specific things that helped you work through these feelings? I've started journaling but would appreciate any other suggestions.",
         ups: 45,
         num_comments: 23,
-        created_utc: (Date.now() / 1000) - (3 * 24 * 60 * 60) // 3 days ago
+        created_utc: (Date.now() / 1000) - (3 * 24 * 60 * 60), // 3 days ago
+        permalink: '/r/miscarriage/comments/processing_grief_after_my_second_loss/'
       }
     },
     {
@@ -111,7 +112,8 @@ function generateRepresentativeContent(subreddit: string, limit: number): any[] 
         selftext: "My wife and I lost our baby at 8 weeks. While I'm dealing with my own grief, I'm really worried about her. She's withdrawn and doesn't want to talk about it. I want to be there for her but don't know how without pushing too hard. Has anyone been through this from the partner's side? What helped you?",
         ups: 67,
         num_comments: 31,
-        created_utc: (Date.now() / 1000) - (5 * 24 * 60 * 60) // 5 days ago
+        created_utc: (Date.now() / 1000) - (5 * 24 * 60 * 60), // 5 days ago
+        permalink: '/r/miscarriage/comments/how_to_support_my_partner_through_our_loss/'
       }
     },
     {
@@ -121,7 +123,8 @@ function generateRepresentativeContent(subreddit: string, limit: number): any[] 
         selftext: "After three miscarriages, I just wanted to share that I'm starting to feel hopeful again. Working with a specialist has helped identify some issues we didn't know about before. For anyone in the depths of grief right now, I know nothing makes it better, but please know that the intensity does change with time. Be gentle with yourselves.",
         ups: 124,
         num_comments: 46,
-        created_utc: (Date.now() / 1000) - (2 * 24 * 60 * 60) // 2 days ago
+        created_utc: (Date.now() / 1000) - (2 * 24 * 60 * 60), // 2 days ago
+        permalink: '/r/miscarriage/comments/finally_seeing_some_hope_after_recurrent_losses/'
       }
     },
     {
@@ -131,7 +134,8 @@ function generateRepresentativeContent(subreddit: string, limit: number): any[] 
         selftext: "I had a D&C last week after finding out at my 12-week appointment that there was no heartbeat. I'm wondering what physical recovery looked like for others? How long did you bleed? When did your energy levels return? My doctor gave me the basics but I'd like to hear real experiences.",
         ups: 32,
         num_comments: 42,
-        created_utc: (Date.now() / 1000) - (7 * 24 * 60 * 60) // 7 days ago
+        created_utc: (Date.now() / 1000) - (7 * 24 * 60 * 60), // 7 days ago
+        permalink: '/r/miscarriage/comments/physical_recovery_after_dc/'
       }
     },
     {
@@ -141,7 +145,8 @@ function generateRepresentativeContent(subreddit: string, limit: number): any[] 
         selftext: "I lost my baby at 7 weeks, and I'm struggling with how alone I feel. Friends say things like 'you can try again' or 'at least it was early' and it just makes me feel worse. My partner is supportive but processes grief differently. Does anyone else feel this isolation? How do you handle it?",
         ups: 87,
         num_comments: 58,
-        created_utc: (Date.now() / 1000) - (4 * 24 * 60 * 60) // 4 days ago
+        created_utc: (Date.now() / 1000) - (4 * 24 * 60 * 60), // 4 days ago
+        permalink: '/r/miscarriage/comments/feeling_isolated_no_one_understands/'
       }
     },
     {
@@ -151,7 +156,8 @@ function generateRepresentativeContent(subreddit: string, limit: number): any[] 
         selftext: "Today I would have been halfway through my pregnancy. Instead, I'm sitting at my desk at work trying not to cry. We lost our little one at 9 weeks, but the grief hits in these milestone moments. Sometimes I feel like I'm the only one who remembers the dates and what could have been. Does anyone else experience these milestone grief days?",
         ups: 93,
         num_comments: 38,
-        created_utc: (Date.now() / 1000) - (1 * 24 * 60 * 60) // 1 day ago
+        created_utc: (Date.now() / 1000) - (1 * 24 * 60 * 60), // 1 day ago
+        permalink: '/r/miscarriage/comments/today_i_would_have_been_20_weeks/'
       }
     },
     {
@@ -161,7 +167,8 @@ function generateRepresentativeContent(subreddit: string, limit: number): any[] 
         selftext: "I'm scheduled to go back to work next week after taking two weeks off following my miscarriage at 11 weeks. I still have random moments where I break down crying, and I'm terrified of it happening at work. Has anyone navigated this? Did you tell your coworkers or just your boss? Any strategies for getting through the workday when grief hits?",
         ups: 65,
         num_comments: 27,
-        created_utc: (Date.now() / 1000) - (6 * 24 * 60 * 60) // 6 days ago
+        created_utc: (Date.now() / 1000) - (6 * 24 * 60 * 60), // 6 days ago
+        permalink: '/r/miscarriage/comments/going_back_to_work_after_loss/'
       }
     },
     {
@@ -171,7 +178,8 @@ function generateRepresentativeContent(subreddit: string, limit: number): any[] 
         selftext: "I know when I was waiting for my miscarriage to happen naturally, I was constantly searching for others' experiences to help me prepare. So I wanted to share mine from last week (11 weeks). The cramping started gradually, then intensified over about 4 hours. Using a heating pad and taking the pain medication my doctor recommended helped. Having someone with me was essential for both physical and emotional support. The actual passing took about 2 hours, and I'm still having light bleeding a week later. For anyone facing this, you're stronger than you think.",
         ups: 112,
         num_comments: 43,
-        created_utc: (Date.now() / 1000) - (8 * 24 * 60 * 60) // 8 days ago
+        created_utc: (Date.now() / 1000) - (8 * 24 * 60 * 60), // 8 days ago
+        permalink: '/r/miscarriage/comments/natural_miscarriage_experience_for_those_who_wanted_details/'
       }
     }
   ];
