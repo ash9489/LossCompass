@@ -13,6 +13,7 @@ import CommunityScreen from './screens/CommunityScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import ResourcesScreen from './screens/ResourcesScreen';
 import BreatheScreen from './screens/BreatheScreen';
+import WellnessScreen from './screens/WellnessScreen';
 import FeedbackScreen from './screens/FeedbackScreen';
 
 const Tab = createBottomTabNavigator();
@@ -60,6 +61,7 @@ export default function App() {
         <Stack.Screen name="Main" component={TabNavigator} />
         <Stack.Screen name="Profile" component={ProfileScreen} />
         <Stack.Screen name="Breathe" component={BreatheScreen} />
+        <Stack.Screen name="Wellness" component={WellnessScreen} />
         <Stack.Screen name="Feedback" component={FeedbackScreen} />
       </Stack.Navigator>
     </NavigationContainer>

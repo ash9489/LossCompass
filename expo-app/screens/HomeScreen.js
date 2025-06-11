@@ -13,11 +13,11 @@ export default function HomeScreen({ navigation }) {
   const tools = [
     {
       id: '1',
-      name: 'Journal',
-      description: 'Express your feelings privately',
-      icon: 'book-outline',
-      color: '#E8D5C4',
-      onPress: () => navigation.navigate('Journal'),
+      name: 'AI Support',
+      description: 'Talk to our compassionate AI',
+      icon: 'chatbubbles-outline',
+      color: '#D5C8E8',
+      onPress: () => navigation.navigate('AI Therapist'),
     },
     {
       id: '2',
@@ -29,11 +29,11 @@ export default function HomeScreen({ navigation }) {
     },
     {
       id: '3',
-      name: 'AI Support',
-      description: 'Talk to our compassionate AI',
-      icon: 'chatbubbles-outline',
-      color: '#D5C8E8',
-      onPress: () => navigation.navigate('AI Therapist'),
+      name: 'Wellness Tools',
+      description: 'Mindfulness & coping practices',
+      icon: 'heart-outline',
+      color: '#E8D5C4',
+      onPress: () => navigation.navigate('Wellness'),
     },
   ];
 
