@@ -16,6 +16,65 @@ import { getFeaturedStories, getCommunityPosts } from "./services/redditService"
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY || "" });
 
+// Function to extract user context from conversation history
+function extractUserContext(messages: any[]): string | null {
+  const userMessages = messages.filter(msg => msg.role === 'user');
+  if (userMessages.length === 0) return null;
+  
+  const context: string[] = [];
+  
+  // Extract key details from user messages
+  userMessages.forEach(msg => {
+    const content = msg.content.toLowerCase();
+    
+    // Extract names
+    const nameMatch = content.match(/(?:i'm|im|my name is|i am) ([a-zA-Z]+)/);
+    if (nameMatch) {
+      context.push(`User's name: ${nameMatch[1]}`);
+    }
+    
+    // Extract loss details
+    if (content.includes('lost') && (content.includes('week') || content.includes('month'))) {
+      const timeMatch = content.match(/(\d+)\s*(week|month)s?\s*ago/);
+      const gestationMatch = content.match(/at\s*(\d+)\s*week/);
+      
+      if (timeMatch) {
+        context.push(`Lost baby ${timeMatch[1]} ${timeMatch[2]}s ago`);
+      }
+      if (gestationMatch) {
+        context.push(`Loss occurred at ${gestationMatch[1]} weeks gestation`);
+      }
+    }
+    
+    // Extract emotional themes
+    if (content.includes('guilt') || content.includes('blame')) {
+      context.push('Struggling with guilt/self-blame');
+    }
+    if (content.includes('angry') || content.includes('anger')) {
+      context.push('Experiencing anger');
+    }
+    if (content.includes('dream') || content.includes('dreams')) {
+      context.push('Having dreams about baby');
+    }
+    if (content.includes('work') || content.includes('job')) {
+      context.push('Concerns about work/returning to work');
+    }
+    
+    // Extract what helps
+    if (content.includes('breathing') && (content.includes('help') || content.includes('better'))) {
+      context.push('Breathing techniques have been helpful');
+    }
+    if (content.includes('grounding') && (content.includes('help') || content.includes('better'))) {
+      context.push('Grounding techniques have been helpful');
+    }
+  });
+  
+  // Remove duplicates
+  const uniqueContext = context.filter((item, index) => context.indexOf(item) === index);
+  
+  return uniqueContext.length > 0 ? uniqueContext.join('. ') : null;
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // User routes
   app.post("/api/users", async (req, res) => {
@@ -244,12 +303,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const recentMessages = allMessages.slice(-30);
         
         if (recentMessages.length > 0) {
-          // Add context about user's history
-          const userDetails = extractUserContext(recentMessages);
-          if (userDetails) {
+          // Add context about user's history by analyzing message patterns
+          const userMessages = recentMessages.filter(msg => msg.role === 'user');
+          const contextDetails: string[] = [];
+          
+          userMessages.forEach(msg => {
+            const content = msg.content.toLowerCase();
+            
+            // Extract names
+            const nameMatch = content.match(/(?:i'm|im|my name is|i am) ([a-zA-Z]+)/);
+            if (nameMatch) {
+              contextDetails.push(`User's name: ${nameMatch[1]}`);
+            }
+            
+            // Extract loss details
+            if (content.includes('lost') && (content.includes('week') || content.includes('month'))) {
+              const timeMatch = content.match(/(\d+)\s*(week|month)s?\s*ago/);
+              const gestationMatch = content.match(/at\s*(\d+)\s*week/);
+              
+              if (timeMatch) {
+                contextDetails.push(`Lost baby ${timeMatch[1]} ${timeMatch[2]}s ago`);
+              }
+              if (gestationMatch) {
+                contextDetails.push(`Loss occurred at ${gestationMatch[1]} weeks gestation`);
+              }
+            }
+            
+            // Extract emotional themes
+            if (content.includes('guilt') || content.includes('blame')) {
+              contextDetails.push('Struggling with guilt/self-blame');
+            }
+            if (content.includes('angry') || content.includes('anger')) {
+              contextDetails.push('Experiencing anger');
+            }
+            if (content.includes('dream') || content.includes('dreams')) {
+              contextDetails.push('Having dreams about baby');
+            }
+            if (content.includes('work') || content.includes('job')) {
+              contextDetails.push('Concerns about work/returning to work');
+            }
+            
+            // Extract what helps
+            if (content.includes('breathing') && (content.includes('help') || content.includes('better'))) {
+              contextDetails.push('Breathing techniques have been helpful');
+            }
+            if (content.includes('grounding') && (content.includes('help') || content.includes('better'))) {
+              contextDetails.push('Grounding techniques have been helpful');
+            }
+          });
+          
+          // Remove duplicates and add to conversation history
+          const uniqueContext = contextDetails.filter((item, index) => contextDetails.indexOf(item) === index);
+          if (uniqueContext.length > 0) {
             conversationHistory.push({
               role: "system",
-              content: `USER CONTEXT FROM PREVIOUS SESSIONS: ${userDetails}. Reference these details naturally to show you remember their journey and ask deeper follow-up questions based on their history.`
+              content: `USER CONTEXT FROM PREVIOUS SESSIONS: ${uniqueContext.join('. ')}. Reference these details naturally to show you remember their journey and ask deeper follow-up questions based on their history.`
             });
           }
           
