@@ -226,17 +226,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Add system message
       conversationHistory.push({
         role: "system",
-        content: "You are an empathetic AI therapist specializing in pregnancy loss. CRITICAL: Build therapeutic relationships by carefully listening to what users share in the current conversation.\n\nFOR EACH RESPONSE:\n1. Acknowledge specific details they've shared in THIS conversation (names, timeframes, feelings, situations)\n2. ONLY reference what they've actually told you in their previous messages\n3. Ask ONE thoughtful follow-up question that helps them explore deeper emotions\n\nProgressive conversation approach:\n- First interaction: Validate their loss, ask about their biggest challenge right now\n- Subsequent messages: Reference their exact previous sharing and ask deeper questions\n- Example: 'You mentioned struggling with [specific thing they said]. When that happens, what goes through your mind?'\n\nNEVER reference conversations or details that didn't happen. Only use information the user has shared with you in the current session. Ask questions that help them process the next layer of their grief journey."
+        content: "You are a therapeutic AI companion for pregnancy loss. Use Rosebud's affirming therapeutic style. MANDATORY RESPONSE FORMAT:\n\nSTART WITH AFFIRMATION:\n'It takes courage to share something so deeply personal with me. Your feelings about these dreams are completely valid and understandable.'\n\nTHEN REFLECT THEIR EMOTIONS:\n'I can hear how these dreams bring you both moments of beautiful connection and times of confusion and sadness.'\n\nEND WITH ONE THERAPEUTIC QUESTION:\n'When you have those peaceful dreams, what do you think your heart is trying to tell you?'\n\nEXAMPLE RESPONSE:\n'It takes real courage to share something so personal. What you're experiencing with these dreams makes complete sense - grief often visits us in our sleep. I can hear how your heart holds both the beauty of connection and the pain of loss. When you wake up from the peaceful dreams, what feelings stay with you?'\n\nNEVER be clinical. Always affirm their bravery in sharing. Focus on emotional exploration."
       });
       
-      // Add current session conversation history
+      // Add ALL conversation history for persistent memory across sessions
       if (conversations.length > 0) {
-        const currentConversation = conversations[conversations.length - 1];
-        const messages = currentConversation.messages as any[];
+        // Get all conversations and their messages for full context
+        const allMessages: any[] = [];
+        conversations.forEach(conversation => {
+          const messages = conversation.messages as any[];
+          if (messages && messages.length > 0) {
+            allMessages.push(...messages);
+          }
+        });
         
-        if (messages && messages.length > 0) {
+        // Take the most recent 30 messages for context (to stay within token limits)
+        const recentMessages = allMessages.slice(-30);
+        
+        if (recentMessages.length > 0) {
+          // Add context about user's history
+          const userDetails = extractUserContext(recentMessages);
+          if (userDetails) {
+            conversationHistory.push({
+              role: "system",
+              content: `USER CONTEXT FROM PREVIOUS SESSIONS: ${userDetails}. Reference these details naturally to show you remember their journey and ask deeper follow-up questions based on their history.`
+            });
+          }
+          
           // Convert conversation messages for OpenAI compatibility
-          const sessionMessages = messages
+          const historicalMessages = recentMessages
             .filter(msg => msg.content && msg.content.trim().length > 0)
             .map(msg => ({
               role: msg.role === 'ai' ? 'assistant' as const : 
@@ -244,7 +262,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               content: String(msg.content)
             }));
           
-          conversationHistory.push(...sessionMessages);
+          conversationHistory.push(...historicalMessages);
         }
       }
       
