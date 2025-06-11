@@ -6,6 +6,8 @@ import {
   TouchableOpacity,
   SafeAreaView,
   Animated,
+  ScrollView,
+  Modal,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
