@@ -244,6 +244,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to like post" });
     }
   });
+
+  // Moderation endpoints
+  app.get("/api/moderation/pending", async (req, res) => {
+    try {
+      const posts = await storage.getPendingPosts();
+      res.json(posts);
+    } catch (error) {
+      console.error("Failed to fetch pending posts:", error);
+      res.status(500).json({ error: "Failed to fetch pending posts" });
+    }
+  });
+
+  app.post("/api/moderation/:id/moderate", async (req, res) => {
+    try {
+      const postId = parseInt(req.params.id);
+      const { action, moderatorNote } = req.body;
+      const moderatorId = 1; // For now, use a default moderator ID
+      
+      if (!action || !['approve', 'reject'].includes(action)) {
+        return res.status(400).json({ error: "Invalid action. Must be 'approve' or 'reject'" });
+      }
+      
+      const post = await storage.moderatePost(postId, action, moderatorId, moderatorNote);
+      if (!post) {
+        return res.status(404).json({ error: "Post not found or already moderated" });
+      }
+      
+      res.json(post);
+    } catch (error) {
+      console.error("Failed to moderate post:", error);
+      res.status(500).json({ error: "Failed to moderate post" });
+    }
+  });
   
   // AI conversation routes
   app.post("/api/ai/conversations", async (req, res) => {

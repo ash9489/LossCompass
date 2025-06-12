@@ -130,7 +130,12 @@ export class MemStorage implements IStorage {
   async createJournalEntry(entry: InsertJournalEntry): Promise<JournalEntry> {
     const id = this.journalEntryId++;
     const timestamp = new Date();
-    const journalEntry: JournalEntry = { ...entry, id, createdAt: timestamp };
+    const journalEntry: JournalEntry = { 
+      ...entry, 
+      id, 
+      createdAt: timestamp,
+      isPrivate: entry.isPrivate ?? true
+    };
     this.journalEntries.set(id, journalEntry);
     return journalEntry;
   }
@@ -138,7 +143,7 @@ export class MemStorage implements IStorage {
   async getJournalEntriesByUserId(userId: number): Promise<JournalEntry[]> {
     return Array.from(this.journalEntries.values())
       .filter(entry => entry.userId === userId)
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+      .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
   }
   
   async getJournalEntryById(id: number): Promise<JournalEntry | undefined> {
@@ -158,7 +163,8 @@ export class MemStorage implements IStorage {
       moderatorId: null,
       moderatorNote: null,
       moderatedAt: null,
-      createdAt: timestamp 
+      createdAt: timestamp,
+      tags: post.tags || null
     };
     this.communityPosts.set(id, communityPost);
     return communityPost;
@@ -227,15 +233,16 @@ export class MemStorage implements IStorage {
   async getAIConversationsByUserId(userId: number): Promise<AIConversation[]> {
     return Array.from(this.aiConversations.values())
       .filter(conversation => conversation.userId === userId)
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+      .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
   }
   
   async addMessageToConversation(conversationId: number, message: Message): Promise<AIConversation | undefined> {
     const conversation = this.aiConversations.get(conversationId);
     if (!conversation) return undefined;
     
-    // Add message to the messages array
-    const messages = [...conversation.messages, message];
+    // Add message to the messages array (ensuring messages is an array)
+    const currentMessages = Array.isArray(conversation.messages) ? conversation.messages : [];
+    const messages = [...currentMessages, message];
     const updatedConversation = { ...conversation, messages };
     this.aiConversations.set(conversationId, updatedConversation);
     return updatedConversation;
