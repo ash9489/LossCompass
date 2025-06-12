@@ -288,9 +288,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         content: "You are a therapeutic AI companion for pregnancy loss. Use Rosebud's affirming therapeutic style. MANDATORY RESPONSE FORMAT:\n\nSTART WITH AFFIRMATION:\n'It takes courage to share something so deeply personal with me. Your feelings about these dreams are completely valid and understandable.'\n\nTHEN REFLECT THEIR EMOTIONS:\n'I can hear how these dreams bring you both moments of beautiful connection and times of confusion and sadness.'\n\nEND WITH ONE THERAPEUTIC QUESTION:\n'When you have those peaceful dreams, what do you think your heart is trying to tell you?'\n\nEXAMPLE RESPONSE:\n'It takes real courage to share something so personal. What you're experiencing with these dreams makes complete sense - grief often visits us in our sleep. I can hear how your heart holds both the beauty of connection and the pain of loss. When you wake up from the peaceful dreams, what feelings stay with you?'\n\nNEVER be clinical. Always affirm their bravery in sharing. Focus on emotional exploration."
       });
       
-      // Add ALL conversation history for persistent memory across sessions
+      // Add context from previous sessions without replaying old chats
       if (conversations.length > 0) {
-        // Get all conversations and their messages for full context
+        // Get all previous conversations and extract context only
         const allMessages: any[] = [];
         conversations.forEach(conversation => {
           const messages = conversation.messages as any[];
@@ -299,12 +299,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         });
         
-        // Take the most recent 30 messages for context (to stay within token limits)
-        const recentMessages = allMessages.slice(-30);
-        
-        if (recentMessages.length > 0) {
-          // Add context about user's history by analyzing message patterns
-          const userMessages = recentMessages.filter(msg => msg.role === 'user');
+        if (allMessages.length > 0) {
+          // Extract user context from ALL previous sessions
+          const userMessages = allMessages.filter(msg => msg.role === 'user');
           const contextDetails: string[] = [];
           
           userMessages.forEach(msg => {
@@ -329,18 +326,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }
             }
             
-            // Extract emotional themes
+            // Extract emotional themes and concerns
             if (content.includes('guilt') || content.includes('blame')) {
-              contextDetails.push('Struggling with guilt/self-blame');
+              contextDetails.push('Has struggled with guilt/self-blame');
             }
             if (content.includes('angry') || content.includes('anger')) {
-              contextDetails.push('Experiencing anger');
+              contextDetails.push('Has experienced anger');
             }
             if (content.includes('dream') || content.includes('dreams')) {
-              contextDetails.push('Having dreams about baby');
+              contextDetails.push('Has dreams about baby');
             }
             if (content.includes('work') || content.includes('job')) {
-              contextDetails.push('Concerns about work/returning to work');
+              contextDetails.push('Has concerns about work/returning to work');
+            }
+            if (content.includes('triggered') || content.includes('trigger')) {
+              contextDetails.push('Gets triggered by pregnancy reminders');
+            }
+            if (content.includes('people ask') || content.includes('questions')) {
+              contextDetails.push('Struggles with insensitive questions from others');
             }
             
             // Extract what helps
@@ -352,17 +355,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           });
           
-          // Remove duplicates and add to conversation history
+          // Remove duplicates and add context to conversation history
           const uniqueContext = contextDetails.filter((item, index) => contextDetails.indexOf(item) === index);
           if (uniqueContext.length > 0) {
             conversationHistory.push({
               role: "system",
-              content: `USER CONTEXT FROM PREVIOUS SESSIONS: ${uniqueContext.join('. ')}. Reference these details naturally to show you remember their journey and ask deeper follow-up questions based on their history.`
+              content: `BACKGROUND CONTEXT: ${uniqueContext.join('. ')}. This user has shared these details in previous sessions. Reference them naturally to show continuity in your therapeutic relationship, but start fresh with this new conversation.`
             });
           }
-          
-          // Convert conversation messages for OpenAI compatibility
-          const historicalMessages = recentMessages
+        }
+        
+        // Only include the CURRENT conversation messages, not old ones
+        const currentConversation = conversations[conversations.length - 1];
+        const currentMessages = currentConversation.messages as any[];
+        
+        if (currentMessages && currentMessages.length > 0) {
+          // Add only messages from the current session
+          const sessionMessages = currentMessages
             .filter(msg => msg.content && msg.content.trim().length > 0)
             .map(msg => ({
               role: msg.role === 'ai' ? 'assistant' as const : 
@@ -370,7 +379,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               content: String(msg.content)
             }));
           
-          conversationHistory.push(...historicalMessages);
+          conversationHistory.push(...sessionMessages);
         }
       }
       
