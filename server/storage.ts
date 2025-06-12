@@ -39,6 +39,11 @@ export interface IStorage {
   getCommunityPostsByTag(tag: string): Promise<CommunityPost[]>;
   likeCommunityPost(id: number): Promise<CommunityPost | undefined>;
   
+  // Moderation operations
+  getPendingPosts(): Promise<CommunityPost[]>;
+  moderatePost(postId: number, action: 'approve' | 'reject', moderatorId: number, moderatorNote?: string): Promise<CommunityPost | undefined>;
+  getApprovedPosts(limit?: number): Promise<CommunityPost[]>;
+  
   // AI Conversation operations
   createAIConversation(conversation: InsertAIConversation): Promise<AIConversation>;
   getAIConversationsByUserId(userId: number): Promise<AIConversation[]>;
@@ -103,7 +108,11 @@ export class MemStorage implements IStorage {
   
   async createUserProfile(profile: InsertUserProfile): Promise<UserProfile> {
     const id = this.profileId++;
-    const userProfile: UserProfile = { ...profile, id };
+    const userProfile: UserProfile = { 
+      ...profile, 
+      id,
+      tags: profile.tags || null
+    };
     this.userProfiles.set(id, userProfile);
     return userProfile;
   }
@@ -144,7 +153,11 @@ export class MemStorage implements IStorage {
       ...post, 
       id, 
       likes: 0, 
-      comments: 0, 
+      comments: 0,
+      status: 'pending',
+      moderatorId: null,
+      moderatorNote: null,
+      moderatedAt: null,
       createdAt: timestamp 
     };
     this.communityPosts.set(id, communityPost);
@@ -153,23 +166,53 @@ export class MemStorage implements IStorage {
   
   async getCommunityPosts(limit = 10): Promise<CommunityPost[]> {
     return Array.from(this.communityPosts.values())
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .filter(post => post.status === 'approved')
+      .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0))
       .slice(0, limit);
   }
   
   async getCommunityPostsByTag(tag: string): Promise<CommunityPost[]> {
     return Array.from(this.communityPosts.values())
-      .filter(post => post.tags.includes(tag))
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+      .filter(post => post.status === 'approved' && post.tags?.includes(tag))
+      .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
   }
   
   async likeCommunityPost(id: number): Promise<CommunityPost | undefined> {
     const post = this.communityPosts.get(id);
-    if (!post) return undefined;
+    if (!post || post.status !== 'approved') return undefined;
     
-    const updatedPost = { ...post, likes: post.likes + 1 };
+    const updatedPost = { ...post, likes: (post.likes || 0) + 1 };
     this.communityPosts.set(id, updatedPost);
     return updatedPost;
+  }
+
+  async getPendingPosts(): Promise<CommunityPost[]> {
+    return Array.from(this.communityPosts.values())
+      .filter(post => post.status === 'pending')
+      .sort((a, b) => (a.createdAt?.getTime() || 0) - (b.createdAt?.getTime() || 0));
+  }
+
+  async moderatePost(postId: number, action: 'approve' | 'reject', moderatorId: number, moderatorNote?: string): Promise<CommunityPost | undefined> {
+    const post = this.communityPosts.get(postId);
+    if (!post || post.status !== 'pending') return undefined;
+    
+    const updatedPost: CommunityPost = {
+      ...post,
+      status: action === 'approve' ? 'approved' : 'rejected',
+      moderatorId,
+      moderatorNote: moderatorNote || null,
+      moderatedAt: new Date()
+    };
+    
+    this.communityPosts.set(postId, updatedPost);
+    return updatedPost;
+  }
+
+  async getApprovedPosts(limit = 10): Promise<CommunityPost[]> {
+    return Array.from(this.communityPosts.values())
+      .filter(post => post.status === 'approved')
+      .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0))
+      .slice(0, limit);
   }
   
   // AI Conversation operations

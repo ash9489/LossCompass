@@ -34,6 +34,10 @@ export const communityPosts = pgTable("community_posts", {
   tags: text("tags").array(), // healing, support, etc. 
   likes: integer("likes").default(0),
   comments: integer("comments").default(0),
+  status: text("status", { enum: ["pending", "approved", "rejected"] }).notNull().default("pending"),
+  moderatorId: integer("moderator_id").references(() => users.id),
+  moderatorNote: text("moderator_note"),
+  moderatedAt: timestamp("moderated_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -48,7 +52,7 @@ export const aiConversations = pgTable("ai_conversations", {
 export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true });
 export const insertUserProfileSchema = createInsertSchema(userProfiles).omit({ id: true });
 export const insertJournalEntrySchema = createInsertSchema(journalEntries).omit({ id: true, createdAt: true });
-export const insertCommunityPostSchema = createInsertSchema(communityPosts).omit({ id: true, likes: true, comments: true, createdAt: true });
+export const insertCommunityPostSchema = createInsertSchema(communityPosts).omit({ id: true, likes: true, comments: true, status: true, moderatorId: true, moderatorNote: true, moderatedAt: true, createdAt: true });
 export const insertAIConversationSchema = createInsertSchema(aiConversations).omit({ id: true, createdAt: true });
 
 // Types
@@ -113,3 +117,11 @@ export type Resource = {
   action: string;
   actionLabel: string;
 };
+
+export type ModerationAction = {
+  postId: number;
+  action: 'approve' | 'reject';
+  moderatorNote?: string;
+};
+
+export type PostStatus = 'pending' | 'approved' | 'rejected';
