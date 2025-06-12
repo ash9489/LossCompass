@@ -20,14 +20,15 @@ export default function ModerationPage() {
   const [moderatorNote, setModeratorNote] = useState("");
 
   // Fetch pending posts
-  const { data: pendingPosts = [], isLoading } = useQuery({
+  const { data: pendingPosts = [], isLoading } = useQuery<CommunityPost[]>({
     queryKey: ['/api/moderation/pending']
   });
 
   // Moderation mutation
   const moderationMutation = useMutation({
     mutationFn: async ({ postId, action, moderatorNote }: ModerationAction) => {
-      return apiRequest(`/api/moderation/${postId}/moderate`, 'POST', { action, moderatorNote });
+      const res = await apiRequest('POST', `/api/moderation/${postId}/moderate`, { action, moderatorNote });
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/moderation/pending'] });
@@ -77,7 +78,7 @@ export default function ModerationPage() {
             <div className="flex items-center gap-2">
               <Clock className="h-5 w-5 text-orange-500" />
               <div>
-                <div className="text-2xl font-bold">{pendingPosts.length}</div>
+                <div className="text-2xl font-bold">{(pendingPosts as CommunityPost[]).length}</div>
                 <div className="text-sm text-gray-600">Pending Review</div>
               </div>
             </div>
@@ -85,7 +86,7 @@ export default function ModerationPage() {
         </Card>
       </div>
 
-      {pendingPosts.length === 0 ? (
+      {(pendingPosts as CommunityPost[]).length === 0 ? (
         <Card>
           <CardContent className="p-8 text-center">
             <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
@@ -95,7 +96,7 @@ export default function ModerationPage() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {pendingPosts.map((post) => (
+          {(pendingPosts as CommunityPost[]).map((post: CommunityPost) => (
             <Card key={post.id} className="border-l-4 border-l-orange-500">
               <CardHeader>
                 <div className="flex items-start justify-between">
@@ -123,7 +124,7 @@ export default function ModerationPage() {
 
                 {post.tags && post.tags.length > 0 && (
                   <div className="flex flex-wrap gap-2">
-                    {post.tags.map((tag, index) => (
+                    {post.tags.map((tag: string, index: number) => (
                       <Badge key={index} variant="outline" className="text-xs">
                         {tag}
                       </Badge>

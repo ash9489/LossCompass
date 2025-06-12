@@ -14,6 +14,7 @@ import Resources from "@/pages/resources";
 import Profile from "@/pages/profile";
 import Breathe from "@/pages/breathe";
 import Feedback from "@/pages/feedback";
+import Moderation from "@/pages/moderation";
 
 function Router() {
   return (
@@ -26,6 +27,7 @@ function Router() {
       <Route path="/profile" component={Profile} />
       <Route path="/breathe" component={Breathe} />
       <Route path="/feedback" component={Feedback} />
+      <Route path="/moderation" component={Moderation} />
       <Route component={NotFound} />
     </Switch>
   );
