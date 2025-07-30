@@ -1,0 +1,121 @@
+# Loss - A Compassionate Companion Through Pregnancy Loss
+
+## Overview
+
+Loss is a comprehensive support application designed to help individuals navigate the difficult journey of pregnancy loss. The application provides AI-driven emotional support, an anonymous community platform, journaling features, and wellness resources. The project is structured as a full-stack web application with a companion mobile app built using React Native and Expo.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Web Application**: React-based SPA using TypeScript and Vite for bundling
+- **Mobile Application**: React Native with Expo for cross-platform deployment
+- **UI Framework**: Tailwind CSS with shadcn/ui components for consistent design
+- **State Management**: React Context API with custom hooks for global state
+- **Client-Side Routing**: Wouter for lightweight routing in the web app
+- **Data Fetching**: TanStack Query (React Query) for server state management
+
+### Backend Architecture
+- **Server Framework**: Express.js with TypeScript running on Node.js
+- **API Design**: RESTful endpoints with JSON responses
+- **Database ORM**: Drizzle ORM for type-safe database operations
+- **Database**: PostgreSQL with Neon serverless hosting
+- **Session Management**: Express sessions with PostgreSQL store
+
+### Database Schema
+The application uses PostgreSQL with the following core entities:
+- **Users**: Authentication and basic user information (username, password, relationship)
+- **User Profiles**: Extended user data including tags for personalization
+- **Journal Entries**: Private journaling with mood tracking
+- **Community Posts**: Anonymous sharing with moderation workflow
+- **AI Conversations**: Chat history storage for AI interactions
+
+## Key Components
+
+### AI Therapist System
+- **OpenAI Integration**: Uses GPT-4o for compassionate AI responses
+- **Context Preservation**: Extracts and maintains user context across conversations
+- **Specialized Prompting**: Pregnancy loss-specific therapeutic approach
+- **Conversation History**: Persistent chat storage in PostgreSQL
+
+### Community Platform
+- **Content Moderation**: Three-tier approval system (pending, approved, rejected)
+- **Anonymous Sharing**: Users can share experiences without identity exposure
+- **Tag-based Filtering**: Content categorization by experience type
+- **Reddit Integration**: Curated content from supportive Reddit communities
+
+### Journal Feature
+- **Mood Tracking**: Four emotional states (grieving, overwhelmed, numb, hopeful)
+- **Private Entries**: Secure personal journaling with optional sharing
+- **Rich Content**: Support for titles, content, and emotional tagging
+
+### Wellness Tools
+- **Breathing Exercises**: Guided 4-7-8 breathing technique
+- **Grounding Techniques**: 5-4-3-2-1 sensory awareness
+- **Progressive Relaxation**: Step-by-step tension release
+
+## Data Flow
+
+### User Onboarding
+1. Relationship identification (mother, father, other)
+2. Consent for AI interaction and data usage
+3. Tag selection for personalized content
+4. Profile creation and storage
+
+### AI Interaction Flow
+1. User message input validation
+2. Context extraction from conversation history
+3. OpenAI API call with specialized prompts
+4. Response processing and storage
+5. Real-time message display
+
+### Community Content Flow
+1. Post creation with tag assignment
+2. Automatic moderation queue placement
+3. Moderator review and approval/rejection
+4. Public display of approved content
+5. User interaction (likes, comments)
+
+## External Dependencies
+
+### Core Services
+- **Neon Database**: Serverless PostgreSQL hosting
+- **OpenAI API**: GPT-4o for AI conversations
+- **Reddit API**: Community content aggregation
+- **Replit**: Development and hosting platform
+
+### Development Tools
+- **Drizzle Kit**: Database migrations and schema management
+- **ESBuild**: Production bundling for server code
+- **PostCSS**: CSS processing with Tailwind
+- **TypeScript**: Type safety across frontend and backend
+
+### Mobile Dependencies
+- **Expo**: React Native development platform
+- **React Navigation**: Mobile app navigation
+- **Vector Icons**: Ionicons for consistent iconography
+
+## Deployment Strategy
+
+### Web Application
+- **Development**: Vite dev server with HMR and TypeScript compilation
+- **Production**: Static build output served by Express with API routes
+- **Environment**: Replit hosting with automatic deployment
+- **Database**: Neon serverless PostgreSQL with connection pooling
+
+### Mobile Application
+- **Development**: Expo development server with QR code scanning
+- **Testing**: Expo Go app for device testing
+- **Production**: EAS Build for iOS App Store and Google Play submission
+- **Configuration**: Expo Application Services for build management
+
+### Environment Configuration
+- Database URL for PostgreSQL connection
+- OpenAI API key for AI functionality
+- Reddit API credentials for community content
+- Session secrets for authentication security
+
+The application prioritizes user safety and emotional support through careful AI prompting, content moderation, and anonymous interaction capabilities. The architecture supports both immediate deployment and future scaling needs while maintaining data privacy and therapeutic effectiveness.

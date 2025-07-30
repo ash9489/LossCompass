@@ -43,6 +43,14 @@ app.use((req, res, next) => {
 (async () => {
   const server = await registerRoutes(app);
 
+  // Serve marketing website static files
+  app.use('/marketing', express.static('website'));
+  
+  // Handle root marketing route
+  app.get('/marketing/', (req, res) => {
+    res.redirect('/marketing/index.html');
+  });
+
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
