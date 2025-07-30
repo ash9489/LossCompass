@@ -12,6 +12,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Frontend Architecture
 - **Web Application**: React-based SPA using TypeScript and Vite for bundling
+- **Marketing Website**: Static HTML/CSS marketing site for App Store compliance
 - **Mobile Application**: React Native with Expo for cross-platform deployment
 - **UI Framework**: Tailwind CSS with shadcn/ui components for consistent design
 - **State Management**: React Context API with custom hooks for global state
@@ -34,6 +35,13 @@ The application uses PostgreSQL with the following core entities:
 - **AI Conversations**: Chat history storage for AI interactions
 
 ## Key Components
+
+### Marketing Website (/marketing)
+- **Static landing page** for potential users and App Store submission
+- **Comprehensive privacy policy** meeting iOS App Store requirements
+- **Modern design** with gradients, animations, and glassmorphism effects
+- **iOS-focused** content without EU/GDPR or Android references
+- **App Store compliance** ready for submission with required legal pages
 
 ### AI Therapist System
 - **OpenAI Integration**: Uses GPT-4o for compassionate AI responses
