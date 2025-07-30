@@ -4,6 +4,7 @@
 
 :root {
   --background: 30 30% 96%;
+  --background-gradient: linear-gradient(135deg, hsl(30, 30%, 96%) 0%, hsl(270, 35%, 96%) 100%);
   --foreground: 20 14.3% 35%;
   
   --muted: 60 4.8% 95.9%;
@@ -13,22 +14,26 @@
   --popover-foreground: 20 14.3% 35%;
   
   --card: 0 0% 100%;
+  --card-gradient: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.6) 100%);
   --card-foreground: 20 14.3% 35%;
   
   --border: 30 10% 90%;
   --input: 30 10% 90%;
   
   --primary: 270 35% 62%;
+  --primary-gradient: linear-gradient(135deg, hsl(270, 35%, 62%) 0%, hsl(270, 35%, 70%) 100%);
   --primary-foreground: 355 100% 100%;
   --primary-light: 270 35% 74%;
   --primary-dark: 270 35% 49%;
   
   --secondary: 145 15% 69%;
+  --secondary-gradient: linear-gradient(135deg, hsl(145, 15%, 69%) 0%, hsl(145, 15%, 76%) 100%);
   --secondary-foreground: 20 5% 25%;
   --secondary-light: 145 15% 76%;
   --secondary-dark: 145 15% 58%;
   
   --accent: 350 30% 75%;
+  --accent-gradient: linear-gradient(135deg, hsl(350, 30%, 75%) 0%, hsl(350, 30%, 82%) 100%);
   --accent-foreground: 20 5% 25%;
   --accent-light: 350 30% 82%;
   --accent-dark: 350 30% 65%;

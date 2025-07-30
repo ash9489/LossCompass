@@ -36,7 +36,10 @@ export default function AppContainer({ children }: AppContainerProps) {
 
   // Regular app layout with header, content, and bottom navigation
   return (
-    <div className="max-w-md mx-auto bg-neutral-cream h-screen overflow-hidden flex flex-col relative">
+    <div className="max-w-md mx-auto h-screen overflow-hidden flex flex-col relative"
+         style={{
+           background: 'linear-gradient(135deg, hsl(30, 30%, 96%) 0%, hsl(270, 35%, 96%) 100%)',
+         }}>
       <Header />
       <main className="flex-1 overflow-y-auto pb-20">
         {children}
