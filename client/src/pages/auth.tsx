@@ -1,68 +1,44 @@
 import { useState } from 'react';
-import { useLocation } from 'wouter';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { useApp } from '@/contexts/AppContext';
 
-// Form schemas
-const loginSchema = z.object({
+// Mobile signup flow steps
+type SignupStep = 'welcome' | 'credentials' | 'relationship';
+
+// Form schema for credentials step
+const credentialsSchema = z.object({
   username: z.string().min(3, 'Username must be at least 3 characters'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
-const signupSchema = z.object({
-  username: z.string().min(3, 'Username must be at least 3 characters'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
-  confirmPassword: z.string(),
-  relationship: z.enum(['mother', 'father', 'other'], {
-    required_error: 'Please select your relationship',
-  }),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ["confirmPassword"],
-});
-
-type LoginForm = z.infer<typeof loginSchema>;
-type SignupForm = z.infer<typeof signupSchema>;
+type CredentialsForm = z.infer<typeof credentialsSchema>;
 
 export default function Auth() {
-  const [isSignup, setIsSignup] = useState(false);
-  const [, navigate] = useLocation();
+  const [currentStep, setCurrentStep] = useState<SignupStep>('welcome');
+  const [showLogin, setShowLogin] = useState(false);
   const { toast } = useToast();
   const { setUser, setIsAuthenticated, startOnboarding } = useApp();
 
-  // Login form
-  const loginForm = useForm<LoginForm>({
-    resolver: zodResolver(loginSchema),
+  // Credentials form (used for both login and signup)
+  const credentialsForm = useForm<CredentialsForm>({
+    resolver: zodResolver(credentialsSchema),
     defaultValues: {
       username: '',
       password: '',
     },
   });
 
-  // Signup form
-  const signupForm = useForm<SignupForm>({
-    resolver: zodResolver(signupSchema),
-    defaultValues: {
-      username: '',
-      password: '',
-      confirmPassword: '',
-      relationship: undefined,
-    },
-  });
-
-  // Login mutation
+  // Authentication mutations
   const loginMutation = useMutation({
-    mutationFn: async (data: LoginForm) => {
+    mutationFn: async (data: CredentialsForm) => {
       const response = await apiRequest('POST', '/api/auth/login', data);
       return await response.json();
     },
@@ -73,7 +49,6 @@ export default function Auth() {
         title: 'Welcome back!',
         description: 'You have been successfully logged in.',
       });
-      navigate('/');
     },
     onError: (error: any) => {
       toast({
@@ -84,11 +59,9 @@ export default function Auth() {
     },
   });
 
-  // Signup mutation
   const signupMutation = useMutation({
-    mutationFn: async (data: SignupForm) => {
-      const { confirmPassword, ...userData } = data;
-      const response = await apiRequest('POST', '/api/auth/signup', userData);
+    mutationFn: async (data: CredentialsForm & { relationship: string }) => {
+      const response = await apiRequest('POST', '/api/auth/signup', data);
       return await response.json();
     },
     onSuccess: (user) => {
@@ -99,7 +72,6 @@ export default function Auth() {
         title: 'Welcome to Loss!',
         description: 'Your account has been created. Let\'s get started.',
       });
-      navigate('/');
     },
     onError: (error: any) => {
       toast({
@@ -110,203 +82,231 @@ export default function Auth() {
     },
   });
 
-  const onLogin = (data: LoginForm) => {
-    loginMutation.mutate(data);
+  const handleCredentialsSubmit = (data: CredentialsForm) => {
+    if (showLogin) {
+      loginMutation.mutate(data);
+    } else {
+      // Move to relationship selection
+      setCurrentStep('relationship');
+    }
   };
 
-  const onSignup = (data: SignupForm) => {
-    signupMutation.mutate(data);
+  const handleRelationshipSelect = (relationship: 'mother' | 'father' | 'other') => {
+    const credentials = credentialsForm.getValues();
+    signupMutation.mutate({
+      ...credentials,
+      relationship
+    });
   };
 
-  return (
-    <div className="min-h-screen flex items-center justify-center p-6" 
+  // Welcome screen
+  const renderWelcomeScreen = () => (
+    <div className="absolute inset-0 flex flex-col p-6 z-50" 
          style={{
            background: 'linear-gradient(135deg, hsl(30, 30%, 96%) 0%, hsl(270, 35%, 96%) 100%)',
          }}>
-      <Card className="w-full max-w-md shadow-sm bg-white border border-border">
-        <CardHeader className="text-center space-y-6 pb-8">
-          {/* Abstract illustration matching onboarding */}
-          <div className="w-24 h-24 mx-auto rounded-full overflow-hidden">
-            <svg width="100%" height="100%" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-              <path fill="hsl(270, 35%, 62%)" d="M43.7,-69.1C54.4,-62.3,59.5,-46.3,63.6,-31.9C67.7,-17.5,70.8,-4.6,68.2,7C65.7,18.6,57.5,28.9,47.9,36.5C38.2,44.1,27.1,49,15.3,53.5C3.6,58,-8.9,62.1,-19.9,59.4C-30.9,56.7,-40.5,47.2,-48.8,36.6C-57.1,26,-64.2,14.3,-66.6,1C-69,-12.3,-66.9,-27.1,-59,-38.5C-51.1,-49.9,-37.5,-57.8,-24,-62.8C-10.4,-67.8,3.2,-69.8,16.4,-69.4C29.6,-69.1,42.4,-66.4,52.3,-59.8C62.2,-53.2,70.7,-42.6,43.7,-69.1Z" transform="translate(100 100)" />
-            </svg>
+      <div className="flex-1 flex flex-col items-center justify-center text-center space-y-8">
+        {/* Abstract illustration */}
+        <div className="w-32 h-32 rounded-full overflow-hidden">
+          <svg width="100%" height="100%" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+            <path fill="hsl(270, 35%, 62%)" d="M43.7,-69.1C54.4,-62.3,59.5,-46.3,63.6,-31.9C67.7,-17.5,70.8,-4.6,68.2,7C65.7,18.6,57.5,28.9,47.9,36.5C38.2,44.1,27.1,49,15.3,53.5C3.6,58,-8.9,62.1,-19.9,59.4C-30.9,56.7,-40.5,47.2,-48.8,36.6C-57.1,26,-64.2,14.3,-66.6,1C-69,-12.3,-66.9,-27.1,-59,-38.5C-51.1,-49.9,-37.5,-57.8,-24,-62.8C-10.4,-67.8,3.2,-69.8,16.4,-69.4C29.6,-69.1,42.4,-66.4,52.3,-59.8C62.2,-53.2,70.7,-42.6,43.7,-69.1Z" transform="translate(100 100)" />
+          </svg>
+        </div>
+        
+        <div className="space-y-4">
+          <h1 className="font-serif text-4xl font-light text-primary">Loss</h1>
+          <p className="text-lg text-foreground max-w-xs">A compassionate companion through pregnancy loss</p>
+        </div>
+
+        {/* Value propositions */}
+        <div className="space-y-4 max-w-sm">
+          <div className="flex items-center space-x-3 text-left">
+            <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+              <span className="text-primary text-sm">💜</span>
+            </div>
+            <p className="text-sm text-foreground">24/7 AI support that remembers your journey</p>
           </div>
-          <div>
-            <CardTitle className="font-serif text-3xl font-light text-primary mb-2">
-              Loss
-            </CardTitle>
-            <CardDescription className="text-muted-foreground text-base">
-              {isSignup 
-                ? "Create your account to begin your healing journey"
-                : "Welcome back to your safe space"
-              }
-            </CardDescription>
+          <div className="flex items-center space-x-3 text-left">
+            <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+              <span className="text-primary text-sm">🤝</span>
+            </div>
+            <p className="text-sm text-foreground">Safe anonymous community of understanding</p>
           </div>
-        </CardHeader>
+          <div className="flex items-center space-x-3 text-left">
+            <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+              <span className="text-primary text-sm">📝</span>
+            </div>
+            <p className="text-sm text-foreground">Private journaling with mood tracking</p>
+          </div>
+        </div>
+      </div>
+      
+      <div className="space-y-3 pb-6">
+        <Button
+          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl py-6 font-medium shadow-sm h-auto"
+          onClick={() => setCurrentStep('credentials')}
+        >
+          Get Started
+        </Button>
+        
+        <Button
+          variant="ghost"
+          className="w-full text-primary hover:text-primary/80 hover:bg-muted rounded-xl"
+          onClick={() => {
+            setShowLogin(true);
+            setCurrentStep('credentials');
+          }}
+        >
+          I already have an account
+        </Button>
+        
+        <p className="text-center text-sm text-muted-foreground mt-4">
+          A safe space to heal, connect, and be heard
+        </p>
+      </div>
+    </div>
+  );
 
-        <CardContent className="space-y-6">
-          {!isSignup ? (
-            // Login Form
-            <Form {...loginForm}>
-              <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4">
-                <FormField
-                  control={loginForm.control}
-                  name="username"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-foreground font-medium">Username</FormLabel>
-                      <FormControl>
-                        <Input {...field} type="text" placeholder="Enter your username" 
-                               className="rounded-xl py-3 border-border focus:ring-primary" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={loginForm.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-foreground font-medium">Password</FormLabel>
-                      <FormControl>
-                        <Input {...field} type="password" placeholder="Enter your password"
-                               className="rounded-xl py-3 border-border focus:ring-primary" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+  // Credentials screen
+  const renderCredentialsScreen = () => (
+    <div className="absolute inset-0 flex flex-col p-6 z-50" 
+         style={{
+           background: 'linear-gradient(135deg, hsl(30, 30%, 96%) 0%, hsl(270, 35%, 96%) 100%)',
+         }}>
+      {/* Back button */}
+      <div className="flex items-start mb-4">
+        <Button 
+          variant="ghost"
+          size="icon"
+          onClick={() => {
+            setCurrentStep('welcome');
+            setShowLogin(false);
+          }}
+          className="text-foreground"
+        >
+          <span className="text-lg">←</span>
+        </Button>
+      </div>
 
-                <Button 
-                  type="submit" 
-                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl py-6 font-medium shadow-sm h-auto"
-                  disabled={loginMutation.isPending}
-                >
-                  {loginMutation.isPending ? 'Signing in...' : 'Sign In'}
-                </Button>
-              </form>
-            </Form>
-          ) : (
-            // Signup Form  
-            <Form {...signupForm}>
-              <form onSubmit={signupForm.handleSubmit(onSignup)} className="space-y-4">
-                <FormField
-                  control={signupForm.control}
-                  name="username"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-foreground font-medium">Username</FormLabel>
-                      <FormControl>
-                        <Input {...field} type="text" placeholder="Choose a username"
-                               className="rounded-xl py-3 border-border focus:ring-primary" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+      <div className="flex-1 flex flex-col justify-center space-y-8">
+        <div className="text-center space-y-2">
+          <h2 className="font-serif text-2xl text-primary">
+            {showLogin ? 'Welcome back' : 'Create your account'}
+          </h2>
+          <p className="text-muted-foreground">
+            {showLogin ? 'Sign in to continue your healing journey' : 'Your safe space awaits'}
+          </p>
+        </div>
+        
+        <Form {...credentialsForm}>
+          <form onSubmit={credentialsForm.handleSubmit(handleCredentialsSubmit)} className="space-y-6">
+            <FormField
+              control={credentialsForm.control}
+              name="username"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-foreground font-medium">Username</FormLabel>
+                  <FormControl>
+                    <Input {...field} type="text" placeholder="Choose a username" 
+                           className="rounded-xl py-4 border-border focus:ring-primary text-base" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={credentialsForm.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-foreground font-medium">Password</FormLabel>
+                  <FormControl>
+                    <Input {...field} type="password" placeholder="Create a secure password"
+                           className="rounded-xl py-4 border-border focus:ring-primary text-base" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-                <FormField
-                  control={signupForm.control}
-                  name="relationship"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-foreground font-medium">I experienced the loss as a...</FormLabel>
-                      <FormControl>
-                        <div className="space-y-2 mt-2">
-                          {[
-                            { value: 'mother', label: 'Mother' },
-                            { value: 'father', label: 'Father' }, 
-                            { value: 'other', label: 'Other' }
-                          ].map((option) => (
-                            <Button
-                              key={option.value}
-                              type="button"
-                              variant="outline"
-                              onClick={() => field.onChange(option.value)}
-                              className={`w-full rounded-xl py-3 px-4 text-left font-medium h-auto justify-start shadow-sm border-border ${
-                                field.value === option.value 
-                                  ? 'bg-primary text-primary-foreground border-primary' 
-                                  : 'bg-white text-foreground hover:bg-muted'
-                              }`}
-                            >
-                              {option.label}
-                            </Button>
-                          ))}
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={signupForm.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-foreground font-medium">Password</FormLabel>
-                      <FormControl>
-                        <Input {...field} type="password" placeholder="Create a password"
-                               className="rounded-xl py-3 border-border focus:ring-primary" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={signupForm.control}
-                  name="confirmPassword"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-foreground font-medium">Confirm Password</FormLabel>
-                      <FormControl>
-                        <Input {...field} type="password" placeholder="Confirm your password"
-                               className="rounded-xl py-3 border-border focus:ring-primary" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <Button 
-                  type="submit" 
-                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl py-6 font-medium shadow-sm h-auto"
-                  disabled={signupMutation.isPending}
-                >
-                  {signupMutation.isPending ? 'Creating account...' : 'Create Account'}
-                </Button>
-              </form>
-            </Form>
-          )}
-
-          <Separator />
-
-          <div className="text-center">
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setIsSignup(!isSignup);
-                loginForm.reset();
-                signupForm.reset();
-              }}
-              className="text-primary hover:text-primary/80 hover:bg-muted rounded-xl"
+            <Button 
+              type="submit" 
+              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl py-6 font-medium shadow-sm h-auto text-base"
+              disabled={loginMutation.isPending || signupMutation.isPending}
             >
-              {isSignup 
-                ? "Already have an account? Sign in" 
-                : "New here? Create an account"
+              {loginMutation.isPending || signupMutation.isPending 
+                ? 'Please wait...' 
+                : showLogin ? 'Sign In' : 'Continue'
               }
             </Button>
-          </div>
+          </form>
+        </Form>
+      </div>
 
-          <div className="text-center text-sm text-muted-foreground pt-4 space-y-2">
-            <p>By continuing, you agree to our Terms of Service and Privacy Policy.</p>
-            <p className="font-light italic">This is a safe, compassionate space for healing.</p>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="text-center text-sm text-muted-foreground pb-6">
+        <p className="font-light italic">This is a safe, compassionate space for healing</p>
+      </div>
+    </div>
+  );
+
+  // Relationship selection screen (only for signup)
+  const renderRelationshipScreen = () => (
+    <div className="absolute inset-0 flex flex-col p-6 z-50" 
+         style={{
+           background: 'linear-gradient(135deg, hsl(30, 30%, 96%) 0%, hsl(270, 35%, 96%) 100%)',
+         }}>
+      {/* Back button */}
+      <div className="flex items-start mb-4">
+        <Button 
+          variant="ghost"
+          size="icon"
+          onClick={() => setCurrentStep('credentials')}
+          className="text-foreground"
+        >
+          <span className="text-lg">←</span>
+        </Button>
+      </div>
+      
+      <div className="flex-1 flex flex-col justify-center space-y-8">
+        <div className="text-center space-y-2">
+          <h2 className="font-serif text-2xl text-primary">Who are you grieving for?</h2>
+          <p className="text-muted-foreground max-w-sm mx-auto">This helps us provide the most supportive experience for your specific journey</p>
+        </div>
+        
+        <div className="space-y-4 max-w-sm mx-auto w-full">
+          {[
+            { value: 'mother', label: 'I experienced the loss as a mother', icon: '👩' },
+            { value: 'father', label: 'I experienced the loss as a father', icon: '👨' },
+            { value: 'other', label: 'Other relationship to the loss', icon: '💙' }
+          ].map((option) => (
+            <Button
+              key={option.value}
+              variant="outline"
+              onClick={() => handleRelationshipSelect(option.value as any)}
+              disabled={signupMutation.isPending}
+              className="w-full bg-white border-border rounded-xl py-6 px-4 text-left font-medium h-auto justify-start shadow-sm hover:bg-muted group"
+            >
+              <div className="flex items-center space-x-3">
+                <span className="text-2xl group-hover:scale-110 transition-transform">{option.icon}</span>
+                <span className="text-foreground">{option.label}</span>
+              </div>
+            </Button>
+          ))}
+        </div>
+      </div>
+      
+      <div className="text-center text-sm text-muted-foreground pb-6">
+        <p className="font-light italic">All information is kept private and secure</p>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="max-w-md mx-auto h-screen overflow-hidden flex flex-col relative">
+      {currentStep === 'welcome' && renderWelcomeScreen()}
+      {currentStep === 'credentials' && renderCredentialsScreen()}
+      {currentStep === 'relationship' && renderRelationshipScreen()}
     </div>
   );
 }
