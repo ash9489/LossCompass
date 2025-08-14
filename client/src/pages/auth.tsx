@@ -101,49 +101,54 @@ export default function Auth() {
 
   // Welcome screen
   const renderWelcomeScreen = () => (
-    <div className="absolute inset-0 flex flex-col p-6 z-50" 
+    <div className="absolute inset-0 flex flex-col px-6 pt-16 pb-8 z-50" 
          style={{
            background: 'linear-gradient(135deg, hsl(30, 30%, 96%) 0%, hsl(270, 35%, 96%) 100%)',
          }}>
-      <div className="flex-1 flex flex-col items-center justify-center text-center space-y-8">
+      
+      {/* Header section with logo and title */}
+      <div className="text-center space-y-6 mb-8">
         {/* Abstract illustration */}
-        <div className="w-32 h-32 rounded-full overflow-hidden">
+        <div className="w-24 h-24 rounded-full overflow-hidden mx-auto">
           <svg width="100%" height="100%" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
             <path fill="hsl(270, 35%, 62%)" d="M43.7,-69.1C54.4,-62.3,59.5,-46.3,63.6,-31.9C67.7,-17.5,70.8,-4.6,68.2,7C65.7,18.6,57.5,28.9,47.9,36.5C38.2,44.1,27.1,49,15.3,53.5C3.6,58,-8.9,62.1,-19.9,59.4C-30.9,56.7,-40.5,47.2,-48.8,36.6C-57.1,26,-64.2,14.3,-66.6,1C-69,-12.3,-66.9,-27.1,-59,-38.5C-51.1,-49.9,-37.5,-57.8,-24,-62.8C-10.4,-67.8,3.2,-69.8,16.4,-69.4C29.6,-69.1,42.4,-66.4,52.3,-59.8C62.2,-53.2,70.7,-42.6,43.7,-69.1Z" transform="translate(100 100)" />
           </svg>
         </div>
         
-        <div className="space-y-4">
-          <h1 className="font-serif text-4xl font-light text-primary">Loss</h1>
-          <p className="text-lg text-foreground max-w-xs">A compassionate companion through pregnancy loss</p>
+        <div className="space-y-2">
+          <h1 className="font-serif text-3xl font-light text-primary">Loss</h1>
+          <p className="text-base text-foreground max-w-xs mx-auto">A compassionate companion through pregnancy loss</p>
         </div>
+      </div>
 
-        {/* Value propositions */}
-        <div className="space-y-4 max-w-sm">
-          <div className="flex items-center space-x-3 text-left">
-            <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
-              <span className="text-primary text-sm">💜</span>
+      {/* Value propositions */}
+      <div className="flex-1 flex flex-col justify-center">
+        <div className="space-y-3 max-w-sm mx-auto">
+          <div className="flex items-start space-x-3 text-left">
+            <div className="w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <span className="text-primary text-xs">💜</span>
             </div>
-            <p className="text-sm text-foreground">24/7 AI support that remembers your journey</p>
+            <p className="text-sm text-foreground leading-relaxed">24/7 AI support that remembers your journey</p>
           </div>
-          <div className="flex items-center space-x-3 text-left">
-            <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
-              <span className="text-primary text-sm">🤝</span>
+          <div className="flex items-start space-x-3 text-left">
+            <div className="w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <span className="text-primary text-xs">🤝</span>
             </div>
-            <p className="text-sm text-foreground">Safe anonymous community of understanding</p>
+            <p className="text-sm text-foreground leading-relaxed">Safe anonymous community of understanding</p>
           </div>
-          <div className="flex items-center space-x-3 text-left">
-            <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
-              <span className="text-primary text-sm">📝</span>
+          <div className="flex items-start space-x-3 text-left">
+            <div className="w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <span className="text-primary text-xs">📝</span>
             </div>
-            <p className="text-sm text-foreground">Private journaling with mood tracking</p>
+            <p className="text-sm text-foreground leading-relaxed">Private journaling with mood tracking</p>
           </div>
         </div>
       </div>
       
-      <div className="space-y-3 pb-6">
+      {/* Bottom CTA section */}
+      <div className="space-y-4 mt-8">
         <Button
-          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl py-6 font-medium shadow-sm h-auto"
+          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl py-4 font-medium shadow-sm h-auto text-base"
           onClick={() => setCurrentStep('credentials')}
         >
           Get Started
@@ -151,7 +156,7 @@ export default function Auth() {
         
         <Button
           variant="ghost"
-          className="w-full text-primary hover:text-primary/80 hover:bg-muted rounded-xl"
+          className="w-full text-primary hover:text-primary/80 hover:bg-muted/50 rounded-xl py-3 h-auto"
           onClick={() => {
             setShowLogin(true);
             setCurrentStep('credentials');
@@ -160,7 +165,7 @@ export default function Auth() {
           I already have an account
         </Button>
         
-        <p className="text-center text-sm text-muted-foreground mt-4">
+        <p className="text-center text-xs text-muted-foreground mt-3">
           A safe space to heal, connect, and be heard
         </p>
       </div>
