@@ -119,20 +119,26 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-pink-50 via-purple-50 to-indigo-50 p-4">
-      <Card className="w-full max-w-md shadow-lg bg-white/80 backdrop-blur-sm border-white/20">
-        <CardHeader className="text-center space-y-4">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-pink-500 via-purple-500 to-indigo-500 flex items-center justify-center shadow-lg">
-            <i className="fas fa-heart text-white text-2xl"></i>
+    <div className="min-h-screen flex items-center justify-center p-6" 
+         style={{
+           background: 'linear-gradient(135deg, hsl(30, 30%, 96%) 0%, hsl(270, 35%, 96%) 100%)',
+         }}>
+      <Card className="w-full max-w-md shadow-sm bg-white border border-border">
+        <CardHeader className="text-center space-y-6 pb-8">
+          {/* Abstract illustration matching onboarding */}
+          <div className="w-24 h-24 mx-auto rounded-full overflow-hidden">
+            <svg width="100%" height="100%" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+              <path fill="hsl(270, 35%, 62%)" d="M43.7,-69.1C54.4,-62.3,59.5,-46.3,63.6,-31.9C67.7,-17.5,70.8,-4.6,68.2,7C65.7,18.6,57.5,28.9,47.9,36.5C38.2,44.1,27.1,49,15.3,53.5C3.6,58,-8.9,62.1,-19.9,59.4C-30.9,56.7,-40.5,47.2,-48.8,36.6C-57.1,26,-64.2,14.3,-66.6,1C-69,-12.3,-66.9,-27.1,-59,-38.5C-51.1,-49.9,-37.5,-57.8,-24,-62.8C-10.4,-67.8,3.2,-69.8,16.4,-69.4C29.6,-69.1,42.4,-66.4,52.3,-59.8C62.2,-53.2,70.7,-42.6,43.7,-69.1Z" transform="translate(100 100)" />
+            </svg>
           </div>
           <div>
-            <CardTitle className="text-2xl font-bold bg-gradient-to-r from-pink-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent">
-              Welcome to Loss
+            <CardTitle className="font-serif text-3xl font-light text-primary mb-2">
+              Loss
             </CardTitle>
-            <CardDescription className="text-gray-600 mt-2">
+            <CardDescription className="text-muted-foreground text-base">
               {isSignup 
                 ? "Create your account to begin your healing journey"
-                : "Sign in to continue your journey"
+                : "Welcome back to your safe space"
               }
             </CardDescription>
           </div>
@@ -148,9 +154,10 @@ export default function Auth() {
                   name="username"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Username</FormLabel>
+                      <FormLabel className="text-foreground font-medium">Username</FormLabel>
                       <FormControl>
-                        <Input {...field} type="text" placeholder="Enter your username" />
+                        <Input {...field} type="text" placeholder="Enter your username" 
+                               className="rounded-xl py-3 border-border focus:ring-primary" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -162,9 +169,10 @@ export default function Auth() {
                   name="password"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Password</FormLabel>
+                      <FormLabel className="text-foreground font-medium">Password</FormLabel>
                       <FormControl>
-                        <Input {...field} type="password" placeholder="Enter your password" />
+                        <Input {...field} type="password" placeholder="Enter your password"
+                               className="rounded-xl py-3 border-border focus:ring-primary" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -173,17 +181,10 @@ export default function Auth() {
 
                 <Button 
                   type="submit" 
-                  className="w-full bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 hover:from-pink-600 hover:via-purple-600 hover:to-indigo-600 text-white shadow-lg"
+                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl py-6 font-medium shadow-sm h-auto"
                   disabled={loginMutation.isPending}
                 >
-                  {loginMutation.isPending ? (
-                    <div className="flex items-center gap-2">
-                      <i className="fas fa-spinner fa-spin"></i>
-                      Signing in...
-                    </div>
-                  ) : (
-                    'Sign In'
-                  )}
+                  {loginMutation.isPending ? 'Signing in...' : 'Sign In'}
                 </Button>
               </form>
             </Form>
@@ -196,9 +197,10 @@ export default function Auth() {
                   name="username"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Username</FormLabel>
+                      <FormLabel className="text-foreground font-medium">Username</FormLabel>
                       <FormControl>
-                        <Input {...field} type="text" placeholder="Choose a username" />
+                        <Input {...field} type="text" placeholder="Choose a username"
+                               className="rounded-xl py-3 border-border focus:ring-primary" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -210,9 +212,9 @@ export default function Auth() {
                   name="relationship"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>I am a...</FormLabel>
+                      <FormLabel className="text-foreground font-medium">I experienced the loss as a...</FormLabel>
                       <FormControl>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="space-y-2 mt-2">
                           {[
                             { value: 'mother', label: 'Mother' },
                             { value: 'father', label: 'Father' }, 
@@ -221,11 +223,13 @@ export default function Auth() {
                             <Button
                               key={option.value}
                               type="button"
-                              variant={field.value === option.value ? "default" : "outline"}
+                              variant="outline"
                               onClick={() => field.onChange(option.value)}
-                              className={field.value === option.value ? 
-                                "bg-gradient-to-r from-pink-500 to-purple-500 text-white" : ""
-                              }
+                              className={`w-full rounded-xl py-3 px-4 text-left font-medium h-auto justify-start shadow-sm border-border ${
+                                field.value === option.value 
+                                  ? 'bg-primary text-primary-foreground border-primary' 
+                                  : 'bg-white text-foreground hover:bg-muted'
+                              }`}
                             >
                               {option.label}
                             </Button>
@@ -242,9 +246,10 @@ export default function Auth() {
                   name="password"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Password</FormLabel>
+                      <FormLabel className="text-foreground font-medium">Password</FormLabel>
                       <FormControl>
-                        <Input {...field} type="password" placeholder="Create a password" />
+                        <Input {...field} type="password" placeholder="Create a password"
+                               className="rounded-xl py-3 border-border focus:ring-primary" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -256,9 +261,10 @@ export default function Auth() {
                   name="confirmPassword"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Confirm Password</FormLabel>
+                      <FormLabel className="text-foreground font-medium">Confirm Password</FormLabel>
                       <FormControl>
-                        <Input {...field} type="password" placeholder="Confirm your password" />
+                        <Input {...field} type="password" placeholder="Confirm your password"
+                               className="rounded-xl py-3 border-border focus:ring-primary" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -267,17 +273,10 @@ export default function Auth() {
 
                 <Button 
                   type="submit" 
-                  className="w-full bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 hover:from-pink-600 hover:via-purple-600 hover:to-indigo-600 text-white shadow-lg"
+                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl py-6 font-medium shadow-sm h-auto"
                   disabled={signupMutation.isPending}
                 >
-                  {signupMutation.isPending ? (
-                    <div className="flex items-center gap-2">
-                      <i className="fas fa-spinner fa-spin"></i>
-                      Creating account...
-                    </div>
-                  ) : (
-                    'Create Account'
-                  )}
+                  {signupMutation.isPending ? 'Creating account...' : 'Create Account'}
                 </Button>
               </form>
             </Form>
@@ -293,7 +292,7 @@ export default function Auth() {
                 loginForm.reset();
                 signupForm.reset();
               }}
-              className="text-purple-600 hover:text-purple-700 hover:bg-purple-50"
+              className="text-primary hover:text-primary/80 hover:bg-muted rounded-xl"
             >
               {isSignup 
                 ? "Already have an account? Sign in" 
@@ -302,9 +301,9 @@ export default function Auth() {
             </Button>
           </div>
 
-          <div className="text-center text-sm text-gray-500 pt-4">
+          <div className="text-center text-sm text-muted-foreground pt-4 space-y-2">
             <p>By continuing, you agree to our Terms of Service and Privacy Policy.</p>
-            <p className="mt-2 italic">This is a safe, compassionate space for healing.</p>
+            <p className="font-light italic">This is a safe, compassionate space for healing.</p>
           </div>
         </CardContent>
       </Card>
