@@ -22,6 +22,7 @@ export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  authenticateUser(username: string, password: string): Promise<User | null>;
   
   // User Profile operations
   getUserProfile(userId: number): Promise<UserProfile | undefined>;
@@ -97,6 +98,14 @@ export class MemStorage implements IStorage {
     const user: User = { ...insertUser, id, createdAt: timestamp };
     this.users.set(id, user);
     return user;
+  }
+
+  async authenticateUser(username: string, password: string): Promise<User | null> {
+    const user = await this.getUserByUsername(username);
+    if (user && user.password === password) {
+      return user;
+    }
+    return null;
   }
   
   // User Profile operations

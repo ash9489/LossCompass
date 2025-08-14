@@ -63,6 +63,10 @@ interface AppContextType {
   createCommunityPost: (content: string, tags: string[]) => Promise<void>;
   likeCommunityPost: (postId: number) => Promise<void>;
   filterCommunityPostsByTag: (tag: string | null) => Promise<void>;
+  
+  // Auth functions
+  setUser: (user: User | null) => void;
+  setIsAuthenticated: (authenticated: boolean) => void;
 }
 
 // Create context with default values
@@ -102,6 +106,10 @@ const AppContext = createContext<AppContextType>({
   createCommunityPost: async () => {},
   likeCommunityPost: async () => {},
   filterCommunityPostsByTag: async () => {},
+  
+  // Auth functions
+  setUser: () => {},
+  setIsAuthenticated: () => {},
 });
 
 // Provider component
@@ -525,7 +533,11 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     createJournalEntry,
     createCommunityPost,
     likeCommunityPost,
-    filterCommunityPostsByTag
+    filterCommunityPostsByTag,
+    
+    // Auth functions
+    setUser,
+    setIsAuthenticated
   };
 
   return (
