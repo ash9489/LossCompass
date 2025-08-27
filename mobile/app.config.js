@@ -42,8 +42,9 @@ export default {
   },
   extra: {
     eas: {
-      projectId: 'your-project-id'
-    }
+      projectId: 'loss-app-mobile'
+    },
+    apiUrl: 'https://bb11f985-ff88-451d-a45d-0ba9d8a042a2-00-254odv5ljsjbx.picard.replit.dev/api'
   },
   plugins: [
     'expo-camera',

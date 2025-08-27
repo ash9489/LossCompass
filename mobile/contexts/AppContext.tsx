@@ -3,6 +3,9 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 // import AsyncStorage from '@react-native-async-storage/async-storage';
 // For now, we'll use a simpler approach without the dependency
 
+// API Configuration
+const API_BASE_URL = 'https://bb11f985-ff88-451d-a45d-0ba9d8a042a2-00-254odv5ljsjbx.picard.replit.dev/api';
+
 // Types
 type Relationship = 'mother' | 'father' | 'other';
 type Mood = 'grieving' | 'overwhelmed' | 'numb' | 'hopeful';
@@ -219,7 +222,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   // Fetch featured stories from Reddit
   const fetchFeaturedStories = async () => {
     try {
-      const response = await fetch('http://localhost:5000/api/reddit/stories');
+      const response = await fetch(`${API_BASE_URL}/reddit/stories`);
       if (!response.ok) {
         throw new Error('Network response was not ok');
       }
@@ -295,7 +298,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const fetchCommunityPosts = async () => {
     try {
       // Use our Reddit integration to fetch real community posts
-      const response = await fetch('http://localhost:5000/api/reddit/community');
+      const response = await fetch(`${API_BASE_URL}/reddit/community`);
       if (!response.ok) {
         throw new Error('Network response was not ok');
       }
@@ -371,11 +374,36 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     setIsSendingMessage(true);
     
     try {
-      // In a real app, we would call the API here
-      // For now, simulate a delay and provide a mock response
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      // Call the AI API endpoint
+      const response = await fetch(`${API_BASE_URL}/ai/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message: messageText,
+          conversationHistory: messages
+        })
+      });
       
-      const mockResponses = [
+      if (!response.ok) {
+        throw new Error('AI service temporarily unavailable');
+      }
+      
+      const data = await response.json();
+      
+      const aiResponse: Message = {
+        role: 'ai',
+        content: data.response || "I'm here to listen and support you.",
+        timestamp: new Date().toISOString()
+      };
+      
+      setMessages(prev => [...prev, aiResponse]);
+    } catch (error) {
+      console.error("Error getting AI response:", error);
+      
+      // Fallback responses if API call fails
+      const fallbackResponses = [
         "I'm really sorry you're going through this. It's a profound loss, and your feelings are completely valid.",
         "Thank you for sharing that with me. Grief can feel overwhelming, especially after pregnancy loss. How have you been taking care of yourself?",
         "It sounds like you're carrying a heavy burden right now. Many people experience similar feelings after loss, though everyone's journey is unique.",
@@ -383,21 +411,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         "I'm here to listen whenever you need to talk. Sometimes just expressing these feelings can help, even a little bit."
       ];
       
-      const aiResponse: Message = {
-        role: 'ai',
-        content: mockResponses[Math.floor(Math.random() * mockResponses.length)],
-        timestamp: new Date().toISOString()
-      };
-      
-      // Add AI response to messages
-      setMessages(prev => [...prev, aiResponse]);
-    } catch (error) {
-      console.error("Error getting AI response:", error);
-      
-      // Add fallback response if error
       const fallbackResponse: Message = {
         role: 'ai',
-        content: "I'm having trouble responding right now. Please try again in a moment.",
+        content: fallbackResponses[Math.floor(Math.random() * fallbackResponses.length)],
         timestamp: new Date().toISOString()
       };
       
