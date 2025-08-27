@@ -165,9 +165,19 @@ export default function Auth() {
           I already have an account
         </Button>
         
-        <p className="text-center text-xs text-muted-foreground mt-3">
-          A safe space to heal, connect, and be heard
-        </p>
+        <div className="text-center text-xs text-muted-foreground mt-3 space-y-2">
+          <p>A safe space to heal, connect, and be heard</p>
+          <p>
+            By continuing, you agree to our{' '}
+            <a href="/website/terms.html" target="_blank" className="text-primary underline">
+              Terms of Service
+            </a>{' '}
+            and{' '}
+            <a href="/website/privacy.html" target="_blank" className="text-primary underline">
+              Privacy Policy
+            </a>
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -249,8 +259,18 @@ export default function Auth() {
         </Form>
       </div>
 
-      <div className="text-center text-sm text-muted-foreground pb-6">
+      <div className="text-center text-xs text-muted-foreground pb-6 space-y-2">
         <p className="font-light italic">This is a safe, compassionate space for healing</p>
+        <p>
+          By creating an account, you agree to our{' '}
+          <a href="/website/terms.html" target="_blank" className="text-primary underline">
+            Terms
+          </a>{' '}
+          and{' '}
+          <a href="/website/privacy.html" target="_blank" className="text-primary underline">
+            Privacy Policy
+          </a>
+        </p>
       </div>
     </div>
   );
