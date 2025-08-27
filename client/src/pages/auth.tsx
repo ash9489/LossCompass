@@ -169,11 +169,11 @@ export default function Auth() {
           <p>A safe space to heal, connect, and be heard</p>
           <p>
             By continuing, you agree to our{' '}
-            <a href="/website/terms.html" target="_blank" className="text-primary underline">
+            <a href={`${window.location.origin}/website/terms.html`} target="_blank" className="text-primary underline">
               Terms of Service
             </a>{' '}
             and{' '}
-            <a href="/website/privacy.html" target="_blank" className="text-primary underline">
+            <a href={`${window.location.origin}/website/privacy.html`} target="_blank" className="text-primary underline">
               Privacy Policy
             </a>
           </p>
@@ -263,11 +263,11 @@ export default function Auth() {
         <p className="font-light italic">This is a safe, compassionate space for healing</p>
         <p>
           By creating an account, you agree to our{' '}
-          <a href="/website/terms.html" target="_blank" className="text-primary underline">
+          <a href={`${window.location.origin}/website/terms.html`} target="_blank" className="text-primary underline">
             Terms
           </a>{' '}
           and{' '}
-          <a href="/website/privacy.html" target="_blank" className="text-primary underline">
+          <a href={`${window.location.origin}/website/privacy.html`} target="_blank" className="text-primary underline">
             Privacy Policy
           </a>
         </p>

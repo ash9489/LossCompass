@@ -130,6 +130,14 @@ The application prioritizes user safety and emotional support through careful AI
 
 ## Recent Updates
 
+### August 27, 2025 - iOS Authentication & Legal Compliance
+- Rebuilt authentication system for iOS mobile-first experience
+- Added value-driven 3-step signup flow: Welcome → Credentials → Relationship selection
+- Created comprehensive Terms of Service based on leading AI providers (OpenAI/Anthropic)
+- Enhanced Privacy Policy with iOS-specific protections and mental health safeguards
+- Integrated privacy policy and terms links into authentication screens
+- Established legal framework for App Store submission and iOS deployment
+
 ### July 30, 2025 - Testing Infrastructure Complete
 - Created comprehensive Jest testing setup with TypeScript support
 - Built test coverage for storage layer, API routes, React components, and hooks  
