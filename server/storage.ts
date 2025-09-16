@@ -383,7 +383,9 @@ export class MemStorage implements IStorage {
     const userEvent: UserEvent = { 
       ...event, 
       id, 
-      timestamp 
+      timestamp,
+      eventTarget: event.eventTarget ?? null,
+      eventData: event.eventData ?? null
     };
     this.userEvents.set(id, userEvent);
     return userEvent;

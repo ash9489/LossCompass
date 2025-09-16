@@ -35,6 +35,12 @@ export const Analytics = {
   // Session tracking
   async startSession(userIdParam: number, platform: 'web' | 'mobile' = 'web') {
     try {
+      // Don't start a new session if one is already active
+      if (currentSessionId && sessionStartTime) {
+        console.log('Analytics: Session already active', { sessionId: currentSessionId });
+        return;
+      }
+
       userId = userIdParam;
       currentSessionId = generateSessionId();
       sessionStartTime = new Date();
@@ -58,16 +64,31 @@ export const Analytics = {
     
     try {
       const duration = Math.round((Date.now() - sessionStartTime.getTime()) / 1000);
-      
-      await apiRequest('PUT', `/api/analytics/sessions/${currentSessionId}/end`, {
+      const payload = {
         duration
-      });
+      };
       
-      console.log('Analytics: Session ended', { 
-        sessionId: currentSessionId, 
-        duration: `${duration}s` 
-      });
+      // Use sendBeacon for reliable delivery during page unload
+      if (navigator.sendBeacon) {
+        const endpoint = `${window.location.origin}/api/analytics/sessions/${currentSessionId}/end`;
+        const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+        const success = navigator.sendBeacon(endpoint, blob);
+        
+        if (success) {
+          console.log('Analytics: Session ended via sendBeacon', { 
+            sessionId: currentSessionId, 
+            duration: `${duration}s` 
+          });
+        } else {
+          // Fallback to regular request
+          await apiRequest('PUT', `/api/analytics/sessions/${currentSessionId}/end`, payload);
+        }
+      } else {
+        // Fallback for browsers without sendBeacon
+        await apiRequest('PUT', `/api/analytics/sessions/${currentSessionId}/end`, payload);
+      }
       
+      // Clear session state
       currentSessionId = null;
       sessionStartTime = null;
     } catch (error) {
@@ -112,12 +133,6 @@ export const Analytics = {
         eventCategory,
         eventTarget,
         eventData
-      });
-      
-      console.log('Analytics: Event logged', { 
-        eventType, 
-        eventCategory, 
-        eventTarget 
       });
     } catch (error) {
       console.error('Analytics: Failed to log event', error);

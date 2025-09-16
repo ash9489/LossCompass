@@ -150,10 +150,19 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!isAuthenticated || !user?.id) return;
 
-    // Start session if page is visible and no session is active
-    if (document.visibilityState === 'visible') {
-      Analytics.startSession(user.id, 'web');
-    }
+    // Initialize session when user becomes authenticated
+    const initializeSession = async () => {
+      // Ensure Analytics is initialized for this user
+      Analytics.init(user.id);
+      
+      // Start session if page is visible
+      if (document.visibilityState === 'visible') {
+        await Analytics.startSession(user.id, 'web');
+      }
+    };
+
+    // Start session initialization
+    initializeSession();
 
     // End session on page unload or visibility change
     const handleBeforeUnload = () => {
@@ -164,7 +173,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       if (document.visibilityState === 'hidden') {
         Analytics.endSession();
       } else if (document.visibilityState === 'visible' && isAuthenticated) {
-        // Restart session if user comes back
+        // Restart session if user comes back (session guard will prevent duplicates)
         Analytics.startSession(user.id, 'web');
       }
     };
@@ -386,10 +395,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         setUser(newUser);
         setIsAuthenticated(true);
         
-        // Initialize analytics tracking
+        // Initialize analytics tracking - wait for session to be ready
         Analytics.init(newUser.id);
-        Analytics.startSession(newUser.id, 'web');
-        Analytics.trackAppOpen();
+        await Analytics.startSession(newUser.id, 'web');
+        await Analytics.trackAppOpen();
       } catch (error) {
         console.error("Error creating user:", error);
       }
