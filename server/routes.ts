@@ -573,6 +573,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Test route to verify routing is working
+  app.put('/api/analytics/test-heartbeat', async (req, res) => {
+    console.log('TEST HEARTBEAT ROUTE HIT!');
+    res.json({ message: 'Test heartbeat working!' });
+  });
+
+  app.put('/api/analytics/sessions/:sessionId/heartbeat', async (req, res) => {
+    console.log('HEARTBEAT ENDPOINT HIT:', req.params.sessionId, req.body);
+    try {
+      const { sessionId } = req.params;
+      const { duration, isActive } = req.body;
+      
+      console.log('Parsed params:', { sessionId, duration, isActive });
+      
+      if (typeof duration !== 'number' || typeof isActive !== 'boolean') {
+        console.log('Validation failed:', typeof duration, typeof isActive);
+        return res.status(400).json({ message: 'Duration (number) and isActive (boolean) are required' });
+      }
+      
+      const session = await storage.updateSessionHeartbeat(sessionId, duration, isActive);
+      console.log('Storage result:', session);
+      
+      if (!session) {
+        console.log('Session not found for:', sessionId);
+        return res.status(404).json({ message: 'Session not found' });
+      }
+      
+      console.log('Returning session:', session);
+      res.json(session);
+    } catch (error) {
+      console.error('Update session heartbeat error:', error);
+      res.status(500).json({ message: 'Failed to update session heartbeat' });
+    }
+  });
+
   app.put('/api/analytics/sessions/:sessionId/end', async (req, res) => {
     try {
       const { sessionId } = req.params;

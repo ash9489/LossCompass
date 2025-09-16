@@ -63,6 +63,7 @@ export interface IStorage {
   // Session tracking
   createUserSession(session: InsertUserSession): Promise<UserSession>;
   getActiveUserSession(userId: number): Promise<UserSession | undefined>;
+  updateSessionHeartbeat(sessionId: string, duration: number, isActive: boolean): Promise<UserSession | undefined>;
   endUserSession(sessionId: string, endTime: Date, duration: number): Promise<UserSession | undefined>;
   
   // Event tracking
@@ -140,6 +141,9 @@ export class MemStorage implements IStorage {
     
     // Seed some community posts for initial display
     this.seedCommunityPosts();
+    
+    // Seed analytics data for testing
+    this.seedAnalyticsData();
   }
 
   // User operations
@@ -341,6 +345,20 @@ export class MemStorage implements IStorage {
   async getActiveUserSession(userId: number): Promise<UserSession | undefined> {
     return Array.from(this.userSessions.values())
       .find(session => session.userId === userId && session.isActive);
+  }
+  
+  async updateSessionHeartbeat(sessionId: string, duration: number, isActive: boolean): Promise<UserSession | undefined> {
+    const session = Array.from(this.userSessions.values())
+      .find(s => s.sessionId === sessionId);
+    if (!session) return undefined;
+    
+    const updatedSession: UserSession = {
+      ...session,
+      duration,
+      isActive
+    };
+    this.userSessions.set(session.id, updatedSession);
+    return updatedSession;
   }
   
   async endUserSession(sessionId: string, endTime: Date, duration: number): Promise<UserSession | undefined> {
@@ -545,6 +563,304 @@ export class MemStorage implements IStorage {
     
     posts.forEach(post => {
       this.createCommunityPost(post);
+    });
+  }
+  
+  // Seed analytics data for testing endpoints
+  private seedAnalyticsData() {
+    // Create test users for analytics data
+    const testUsers: User[] = [
+      {
+        id: this.userId++,
+        username: 'testuser1',
+        password: 'test123',
+        relationship: 'mother',
+        createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) // 30 days ago
+      },
+      {
+        id: this.userId++,
+        username: 'testuser2',
+        password: 'test123',
+        relationship: 'father',
+        createdAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000) // 15 days ago
+      },
+      {
+        id: this.userId++,
+        username: 'testuser3',
+        password: 'test123',
+        relationship: 'other',
+        createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) // 7 days ago
+      }
+    ];
+    
+    testUsers.forEach(user => {
+      this.users.set(user.id, user);
+    });
+    
+    // Seed user sessions
+    const sessions: UserSession[] = [
+      {
+        id: this.sessionId++,
+        userId: testUsers[0].id,
+        sessionId: `session-${Date.now()}-1`,
+        platform: 'web',
+        deviceInfo: { browser: 'Chrome', version: '91.0', userAgent: 'Chrome/91.0.4472.124' },
+        startTime: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
+        endTime: new Date(Date.now() - 1 * 60 * 60 * 1000), // 1 hour ago
+        duration: 3600, // 1 hour
+        pageViews: 8,
+        isActive: false
+      },
+      {
+        id: this.sessionId++,
+        userId: testUsers[1].id,
+        sessionId: `session-${Date.now()}-2`,
+        platform: 'mobile',
+        deviceInfo: { device: 'iPhone', os: 'iOS 15.0', userAgent: 'Mobile/Safari' },
+        startTime: new Date(Date.now() - 4 * 60 * 60 * 1000), // 4 hours ago
+        endTime: new Date(Date.now() - 3 * 60 * 60 * 1000), // 3 hours ago
+        duration: 2700, // 45 minutes
+        pageViews: 12,
+        isActive: false
+      },
+      {
+        id: this.sessionId++,
+        userId: testUsers[2].id,
+        sessionId: `session-${Date.now()}-3`,
+        platform: 'web',
+        deviceInfo: { browser: 'Firefox', version: '89.0', userAgent: 'Firefox/89.0' },
+        startTime: new Date(Date.now() - 30 * 60 * 1000), // 30 minutes ago
+        endTime: null,
+        duration: null,
+        pageViews: 3,
+        isActive: true
+      }
+    ];
+    
+    sessions.forEach(session => {
+      this.userSessions.set(session.id, session);
+    });
+    
+    // Seed user events with detailed eventData
+    const events: UserEvent[] = [
+      {
+        id: this.eventId++,
+        userId: testUsers[0].id,
+        sessionId: sessions[0].sessionId,
+        eventType: 'chat_message_sent',
+        eventCategory: 'engagement',
+        eventTarget: 'ai_therapist',
+        eventData: {
+          messageLength: 127,
+          conversationId: 'conv-123',
+          isFirstMessage: false,
+          sessionDuration: 1800,
+          mood: 'overwhelmed'
+        },
+        timestamp: new Date(Date.now() - 90 * 60 * 1000) // 90 minutes ago
+      },
+      {
+        id: this.eventId++,
+        userId: testUsers[0].id,
+        sessionId: sessions[0].sessionId,
+        eventType: 'journal_entry_created',
+        eventCategory: 'content_creation',
+        eventTarget: 'journal_form',
+        eventData: {
+          title: 'Difficult Day',
+          contentLength: 456,
+          mood: 'grieving',
+          tags: ['healing', 'difficult'],
+          isPrivate: true
+        },
+        timestamp: new Date(Date.now() - 75 * 60 * 1000) // 75 minutes ago
+      },
+      {
+        id: this.eventId++,
+        userId: testUsers[1].id,
+        sessionId: sessions[1].sessionId,
+        eventType: 'community_post_created',
+        eventCategory: 'social',
+        eventTarget: 'community_form',
+        eventData: {
+          contentLength: 298,
+          tags: ['support', 'miscarriage'],
+          isAnonymous: true,
+          hasImage: false
+        },
+        timestamp: new Date(Date.now() - 3 * 60 * 60 * 1000) // 3 hours ago
+      },
+      {
+        id: this.eventId++,
+        userId: testUsers[1].id,
+        sessionId: sessions[1].sessionId,
+        eventType: 'feature_click',
+        eventCategory: 'navigation',
+        eventTarget: 'breathe_exercise',
+        eventData: {
+          exerciseType: '4-7-8_breathing',
+          completedCycles: 5,
+          totalDuration: 240,
+          effectiveness: 7
+        },
+        timestamp: new Date(Date.now() - 3.5 * 60 * 60 * 1000) // 3.5 hours ago
+      },
+      {
+        id: this.eventId++,
+        userId: testUsers[2].id,
+        sessionId: sessions[2].sessionId,
+        eventType: 'app_open',
+        eventCategory: 'engagement',
+        eventTarget: 'home_page',
+        eventData: {
+          referrer: 'direct',
+          timeOfDay: 'evening',
+          daysSinceLastVisit: 3,
+          isReturningUser: true
+        },
+        timestamp: new Date(Date.now() - 30 * 60 * 1000) // 30 minutes ago
+      },
+      {
+        id: this.eventId++,
+        userId: testUsers[2].id,
+        sessionId: sessions[2].sessionId,
+        eventType: 'page_view',
+        eventCategory: 'navigation',
+        eventTarget: 'resources_page',
+        eventData: {
+          pageTitle: 'Resources',
+          timeSpent: 120,
+          scrollDepth: 0.8,
+          resourcesViewed: ['healing_guide', 'support_groups']
+        },
+        timestamp: new Date(Date.now() - 25 * 60 * 1000) // 25 minutes ago
+      }
+    ];
+    
+    events.forEach(event => {
+      this.userEvents.set(event.id, event);
+    });
+    
+    // Seed feature analytics data
+    const featureAnalyticsData: FeatureAnalytics[] = [
+      {
+        id: this.featureAnalyticsId++,
+        userId: testUsers[0].id,
+        featureName: 'ai_therapist',
+        usageCount: 15,
+        totalTimeSpent: 4500, // 1.25 hours
+        lastUsed: new Date(Date.now() - 90 * 60 * 1000),
+        firstUsed: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000), // 20 days ago
+        createdAt: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000),
+        updatedAt: new Date(Date.now() - 90 * 60 * 1000)
+      },
+      {
+        id: this.featureAnalyticsId++,
+        userId: testUsers[0].id,
+        featureName: 'journal',
+        usageCount: 8,
+        totalTimeSpent: 2400, // 40 minutes
+        lastUsed: new Date(Date.now() - 75 * 60 * 1000),
+        firstUsed: new Date(Date.now() - 18 * 24 * 60 * 60 * 1000),
+        createdAt: new Date(Date.now() - 18 * 24 * 60 * 60 * 1000),
+        updatedAt: new Date(Date.now() - 75 * 60 * 1000)
+      },
+      {
+        id: this.featureAnalyticsId++,
+        userId: testUsers[0].id,
+        featureName: 'community',
+        usageCount: 12,
+        totalTimeSpent: 1800, // 30 minutes
+        lastUsed: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+        firstUsed: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000),
+        createdAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000),
+        updatedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000)
+      },
+      {
+        id: this.featureAnalyticsId++,
+        userId: testUsers[1].id,
+        featureName: 'community',
+        usageCount: 22,
+        totalTimeSpent: 5400, // 1.5 hours
+        lastUsed: new Date(Date.now() - 3 * 60 * 60 * 1000),
+        firstUsed: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
+        createdAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
+        updatedAt: new Date(Date.now() - 3 * 60 * 60 * 1000)
+      },
+      {
+        id: this.featureAnalyticsId++,
+        userId: testUsers[1].id,
+        featureName: 'wellness_tools',
+        usageCount: 6,
+        totalTimeSpent: 1200, // 20 minutes
+        lastUsed: new Date(Date.now() - 3.5 * 60 * 60 * 1000),
+        firstUsed: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
+        createdAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
+        updatedAt: new Date(Date.now() - 3.5 * 60 * 60 * 1000)
+      },
+      {
+        id: this.featureAnalyticsId++,
+        userId: testUsers[1].id,
+        featureName: 'ai_therapist',
+        usageCount: 4,
+        totalTimeSpent: 900, // 15 minutes
+        lastUsed: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
+        firstUsed: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+        createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+        updatedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000)
+      },
+      {
+        id: this.featureAnalyticsId++,
+        userId: testUsers[2].id,
+        featureName: 'resources',
+        usageCount: 7,
+        totalTimeSpent: 1800, // 30 minutes
+        lastUsed: new Date(Date.now() - 25 * 60 * 1000),
+        firstUsed: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+        createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+        updatedAt: new Date(Date.now() - 25 * 60 * 1000)
+      },
+      {
+        id: this.featureAnalyticsId++,
+        userId: testUsers[2].id,
+        featureName: 'ai_therapist',
+        usageCount: 2,
+        totalTimeSpent: 600, // 10 minutes
+        lastUsed: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+        firstUsed: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+        createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+        updatedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000)
+      }
+    ];
+    
+    featureAnalyticsData.forEach(analytics => {
+      this.featureAnalytics.set(analytics.id, analytics);
+    });
+    
+    // Create sample journal entries for the test users
+    const journalEntries: JournalEntry[] = [
+      {
+        id: this.journalEntryId++,
+        userId: testUsers[0].id,
+        title: 'Difficult Day',
+        content: 'Today was particularly challenging. The grief felt overwhelming at times, but I managed to get through it. Writing helps me process these feelings.',
+        mood: 'grieving',
+        isPrivate: true,
+        createdAt: new Date(Date.now() - 75 * 60 * 1000)
+      },
+      {
+        id: this.journalEntryId++,
+        userId: testUsers[0].id,
+        title: 'Small Progress',
+        content: 'I noticed I smiled today when I saw a butterfly in the garden. Small moments like these give me hope.',
+        mood: 'hopeful',
+        isPrivate: true,
+        createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000)
+      }
+    ];
+    
+    journalEntries.forEach(entry => {
+      this.journalEntries.set(entry.id, entry);
     });
   }
 }

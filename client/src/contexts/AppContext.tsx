@@ -146,6 +146,48 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   // Community
   const [communityPosts, setCommunityPosts] = useState<CommunityPost[]>([]);
   
+  // Session lifecycle management
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id) return;
+
+    // Start session if page is visible and no session is active
+    if (document.visibilityState === 'visible') {
+      Analytics.startSession(user.id, 'web');
+    }
+
+    // End session on page unload or visibility change
+    const handleBeforeUnload = () => {
+      Analytics.endSession();
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        Analytics.endSession();
+      } else if (document.visibilityState === 'visible' && isAuthenticated) {
+        // Restart session if user comes back
+        Analytics.startSession(user.id, 'web');
+      }
+    };
+
+    // Periodic heartbeat to update session duration (every 30 seconds)
+    const heartbeatInterval = setInterval(() => {
+      if (isAuthenticated && user?.id) {
+        Analytics.updateSessionHeartbeat();
+      }
+    }, 30000);
+
+    // Add event listeners
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    // Cleanup
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      clearInterval(heartbeatInterval);
+    };
+  }, [isAuthenticated, user?.id]);
+  
   // Initialize tools
   const tools: Tool[] = [
     {
@@ -291,6 +333,14 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   // Navigation functions
   const navigateToScreen = (screen: string) => {
     setActiveTab(screen);
+    
+    // Track page view for authenticated users
+    if (isAuthenticated && user?.id) {
+      Analytics.trackEvent(user.id, 'page_view', 'navigation', screen, {
+        fromScreen: activeTab,
+        toScreen: screen
+      });
+    }
   };
   
   // Onboarding functions

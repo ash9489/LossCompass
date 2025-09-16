@@ -75,6 +75,26 @@ export const Analytics = {
     }
   },
 
+  async updateSessionHeartbeat() {
+    if (!currentSessionId || !sessionStartTime) return;
+    
+    try {
+      const duration = Math.round((Date.now() - sessionStartTime.getTime()) / 1000);
+      
+      await apiRequest('PUT', `/api/analytics/sessions/${currentSessionId}/heartbeat`, {
+        duration,
+        isActive: true
+      });
+      
+      console.log('Analytics: Session heartbeat updated', { 
+        sessionId: currentSessionId, 
+        duration: `${duration}s` 
+      });
+    } catch (error) {
+      console.error('Analytics: Failed to update session heartbeat', error);
+    }
+  },
+
   // Event tracking
   async logEvent(
     eventType: string, 
@@ -122,6 +142,24 @@ export const Analytics = {
     } catch (error) {
       console.error('Analytics: Failed to track feature usage', error);
     }
+  },
+
+  // Event tracking alias
+  async trackEvent(
+    userIdParam: number,
+    eventType: string, 
+    eventCategory: string, 
+    eventTarget?: string, 
+    eventData?: any
+  ) {
+    // Ensure userId is set for this event
+    const originalUserId = userId;
+    userId = userIdParam;
+    
+    await this.logEvent(eventType, eventCategory, eventTarget, eventData);
+    
+    // Restore original userId
+    userId = originalUserId;
   },
 
   // Convenience methods for common events
@@ -199,16 +237,4 @@ export const Analytics = {
   }
 };
 
-// Auto-handle session cleanup on page unload
-if (typeof window !== 'undefined') {
-  window.addEventListener('beforeunload', () => {
-    Analytics.endSession();
-  });
-  
-  // Also handle visibility changes (when user switches tabs/minimizes)
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && currentSessionId) {
-      Analytics.endSession();
-    }
-  });
-}
+// Session cleanup is now handled in AppContext with proper user context
