@@ -215,8 +215,8 @@ export default function MessageBubble({ role, content, isTyping = false }: Messa
   // User message bubble
   if (role === 'user') {
     return (
-      <div className="flex items-end flex-row-reverse gap-2 mb-4">
-        <div className="bg-primary text-white rounded-xl rounded-br-none p-4 max-w-[80%] shadow-sm chat-bubble-user">
+      <div className="flex items-end flex-row-reverse gap-2 mb-4 message-enter">
+        <div className="bg-primary text-white rounded-xl rounded-br-none p-4 max-w-[80%] shadow-sm chat-bubble-user transition-all duration-300 hover:shadow-lg">
           <p className="text-sm">{content}</p>
         </div>
       </div>
@@ -227,14 +227,14 @@ export default function MessageBubble({ role, content, isTyping = false }: Messa
   return (
     <div className="flex flex-col gap-1 mb-4">
       {messageBubbles.slice(0, currentBubbleIndex + 1).map((bubble, index) => (
-        <div className="flex items-end gap-2" key={index}>
+        <div className="flex items-end gap-2 message-enter" key={index}>
           {index === 0 && (
-            <div className="bg-secondary-light w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0">
+            <div className="bg-secondary-light w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 transition-all duration-300 hover:scale-110">
               <i className="fas fa-comment-dots text-white text-sm"></i>
             </div>
           )}
           {index > 0 && <div className="w-8 flex-shrink-0"></div>}
-          <div className={`bg-white rounded-xl p-3 max-w-[80%] shadow-sm ${index === 0 ? 'rounded-bl-none' : ''}`}>
+          <div className={`bg-white rounded-xl p-3 max-w-[80%] shadow-sm transition-all duration-300 hover:shadow-lg ${index === 0 ? 'rounded-bl-none' : ''}`}>
             {index === currentBubbleIndex ? (
               isTyping ? (
                 <div className="flex items-center">
