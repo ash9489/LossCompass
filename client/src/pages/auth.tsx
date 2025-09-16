@@ -222,7 +222,7 @@ export default function Auth() {
                 <FormItem>
                   <FormLabel className="text-foreground font-medium">Username</FormLabel>
                   <FormControl>
-                    <Input {...field} type="text" placeholder="Choose a username" 
+                    <Input {...field} type="text" placeholder={showLogin ? "Enter your username" : "Choose a username"} 
                            className="rounded-xl py-4 border-border focus:ring-primary text-base" />
                   </FormControl>
                   <FormMessage />
@@ -237,7 +237,7 @@ export default function Auth() {
                 <FormItem>
                   <FormLabel className="text-foreground font-medium">Password</FormLabel>
                   <FormControl>
-                    <Input {...field} type="password" placeholder="Create a secure password"
+                    <Input {...field} type="password" placeholder={showLogin ? "Enter your password" : "Create a secure password"}
                            className="rounded-xl py-4 border-border focus:ring-primary text-base" />
                   </FormControl>
                   <FormMessage />
