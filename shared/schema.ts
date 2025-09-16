@@ -48,12 +48,54 @@ export const aiConversations = pgTable("ai_conversations", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Analytics Tables for User Activity Tracking
+export const userSessions = pgTable("user_sessions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  sessionId: text("session_id").notNull().unique(), // UUID for tracking session
+  platform: text("platform").notNull(), // web, mobile, etc.
+  deviceInfo: json("device_info"), // browser/device details
+  startTime: timestamp("start_time").defaultNow(),
+  endTime: timestamp("end_time"),
+  duration: integer("duration"), // in seconds
+  pageViews: integer("page_views").default(1),
+  isActive: boolean("is_active").default(true),
+});
+
+export const userEvents = pgTable("user_events", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  sessionId: text("session_id").notNull().references(() => userSessions.sessionId),
+  eventType: text("event_type").notNull(), // app_open, chat_start, chat_message_sent, journal_entry, community_post, feature_click, etc.
+  eventCategory: text("event_category").notNull(), // navigation, engagement, content_creation, social, wellness
+  eventTarget: text("event_target"), // specific feature/button/page identifier
+  eventData: json("event_data"), // additional context data
+  timestamp: timestamp("timestamp").defaultNow(),
+});
+
+export const featureAnalytics = pgTable("feature_analytics", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  featureName: text("feature_name").notNull(), // ai_therapist, journal, community, wellness_tools
+  usageCount: integer("usage_count").default(0),
+  totalTimeSpent: integer("total_time_spent").default(0), // in seconds
+  lastUsed: timestamp("last_used").defaultNow(),
+  firstUsed: timestamp("first_used").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true });
 export const insertUserProfileSchema = createInsertSchema(userProfiles).omit({ id: true });
 export const insertJournalEntrySchema = createInsertSchema(journalEntries).omit({ id: true, createdAt: true });
 export const insertCommunityPostSchema = createInsertSchema(communityPosts).omit({ id: true, likes: true, comments: true, status: true, moderatorId: true, moderatorNote: true, moderatedAt: true, createdAt: true });
 export const insertAIConversationSchema = createInsertSchema(aiConversations).omit({ id: true, createdAt: true });
+
+// Analytics insert schemas
+export const insertUserSessionSchema = createInsertSchema(userSessions).omit({ id: true, startTime: true });
+export const insertUserEventSchema = createInsertSchema(userEvents).omit({ id: true, timestamp: true });
+export const insertFeatureAnalyticsSchema = createInsertSchema(featureAnalytics).omit({ id: true, createdAt: true, updatedAt: true });
 
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -70,6 +112,16 @@ export type CommunityPost = typeof communityPosts.$inferSelect;
 
 export type InsertAIConversation = z.infer<typeof insertAIConversationSchema>;
 export type AIConversation = typeof aiConversations.$inferSelect;
+
+// Analytics types
+export type InsertUserSession = z.infer<typeof insertUserSessionSchema>;
+export type UserSession = typeof userSessions.$inferSelect;
+
+export type InsertUserEvent = z.infer<typeof insertUserEventSchema>;
+export type UserEvent = typeof userEvents.$inferSelect;
+
+export type InsertFeatureAnalytics = z.infer<typeof insertFeatureAnalyticsSchema>;
+export type FeatureAnalytics = typeof featureAnalytics.$inferSelect;
 
 // API Types
 export type Message = {
