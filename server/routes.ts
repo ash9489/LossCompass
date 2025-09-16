@@ -6,7 +6,10 @@ import {
   insertUserProfileSchema, 
   insertJournalEntrySchema, 
   insertCommunityPostSchema,
-  insertAIConversationSchema
+  insertAIConversationSchema,
+  insertUserSessionSchema,
+  insertUserEventSchema,
+  insertFeatureAnalyticsSchema
 } from "@shared/schema";
 import OpenAI from "openai";
 import z from "zod";
@@ -533,6 +536,156 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Signup error:', error);
       res.status(500).json({ message: 'Server error' });
+    }
+  });
+
+  // Analytics API Routes
+  
+  // Session tracking
+  app.post('/api/analytics/sessions', async (req, res) => {
+    try {
+      const sessionData = insertUserSessionSchema.parse(req.body);
+      const session = await storage.createUserSession(sessionData);
+      res.status(201).json(session);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: error.message });
+      } else {
+        console.error('Create session error:', error);
+        res.status(500).json({ message: 'Failed to create user session' });
+      }
+    }
+  });
+
+  app.get('/api/analytics/sessions/:userId/active', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const session = await storage.getActiveUserSession(parseInt(userId));
+      
+      if (!session) {
+        return res.status(404).json({ message: 'No active session found' });
+      }
+      
+      res.json(session);
+    } catch (error) {
+      console.error('Get active session error:', error);
+      res.status(500).json({ message: 'Failed to get active session' });
+    }
+  });
+
+  app.put('/api/analytics/sessions/:sessionId/end', async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      const { duration } = req.body;
+      
+      if (!duration || typeof duration !== 'number') {
+        return res.status(400).json({ message: 'Duration in seconds is required' });
+      }
+      
+      const session = await storage.endUserSession(sessionId, new Date(), duration);
+      
+      if (!session) {
+        return res.status(404).json({ message: 'Session not found' });
+      }
+      
+      res.json(session);
+    } catch (error) {
+      console.error('End session error:', error);
+      res.status(500).json({ message: 'Failed to end session' });
+    }
+  });
+
+  // Event tracking
+  app.post('/api/analytics/events', async (req, res) => {
+    try {
+      const eventData = insertUserEventSchema.parse(req.body);
+      const event = await storage.logUserEvent(eventData);
+      res.status(201).json(event);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: error.message });
+      } else {
+        console.error('Log event error:', error);
+        res.status(500).json({ message: 'Failed to log user event' });
+      }
+    }
+  });
+
+  app.get('/api/analytics/events/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const { limit } = req.query;
+      const limitNum = limit ? parseInt(limit as string) : undefined;
+      
+      const events = await storage.getUserEvents(parseInt(userId), limitNum);
+      res.json(events);
+    } catch (error) {
+      console.error('Get user events error:', error);
+      res.status(500).json({ message: 'Failed to get user events' });
+    }
+  });
+
+  app.get('/api/analytics/events/type/:eventType', async (req, res) => {
+    try {
+      const { eventType } = req.params;
+      const { limit } = req.query;
+      const limitNum = limit ? parseInt(limit as string) : undefined;
+      
+      const events = await storage.getEventsByType(eventType, limitNum);
+      res.json(events);
+    } catch (error) {
+      console.error('Get events by type error:', error);
+      res.status(500).json({ message: 'Failed to get events by type' });
+    }
+  });
+
+  // Feature analytics
+  app.post('/api/analytics/features', async (req, res) => {
+    try {
+      const { userId, featureName, timeSpent } = req.body;
+      
+      if (!userId || !featureName || typeof timeSpent !== 'number') {
+        return res.status(400).json({ message: 'userId, featureName, and timeSpent are required' });
+      }
+      
+      const analytics = await storage.updateFeatureUsage(userId, featureName, timeSpent);
+      res.json(analytics);
+    } catch (error) {
+      console.error('Update feature usage error:', error);
+      res.status(500).json({ message: 'Failed to update feature usage' });
+    }
+  });
+
+  app.get('/api/analytics/features/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const analytics = await storage.getFeatureAnalytics(parseInt(userId));
+      res.json(analytics);
+    } catch (error) {
+      console.error('Get feature analytics error:', error);
+      res.status(500).json({ message: 'Failed to get feature analytics' });
+    }
+  });
+
+  // Analytics dashboard queries
+  app.get('/api/analytics/users/:userId/stats', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const stats = await storage.getUserActivityStats(parseInt(userId));
+      res.json(stats);
+    } catch (error) {
+      console.error('Get user activity stats error:', error);
+      res.status(500).json({ message: 'Failed to get user activity stats' });
+    }
+  });
+
+  app.get('/api/analytics/app-usage', async (req, res) => {
+    try {
+      const stats = await storage.getAppUsageStats();
+      res.json(stats);
+    } catch (error) {
+      console.error('Get app usage stats error:', error);
+      res.status(500).json({ message: 'Failed to get app usage stats' });
     }
   });
 

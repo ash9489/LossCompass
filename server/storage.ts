@@ -331,7 +331,8 @@ export class MemStorage implements IStorage {
       endTime: null,
       duration: null,
       pageViews: session.pageViews ?? 1,
-      isActive: session.isActive ?? true
+      isActive: session.isActive ?? true,
+      deviceInfo: session.deviceInfo || null
     };
     this.userSessions.set(id, userSession);
     return userSession;

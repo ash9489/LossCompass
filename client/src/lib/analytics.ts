@@ -1,0 +1,214 @@
+import { apiRequest } from './queryClient';
+
+// Generate a unique session ID
+const generateSessionId = (): string => {
+  return 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+};
+
+// Get browser/device info
+const getDeviceInfo = () => {
+  const userAgent = navigator.userAgent;
+  const platform = navigator.platform;
+  const language = navigator.language;
+  const screenResolution = `${screen.width}x${screen.height}`;
+  
+  return {
+    userAgent,
+    platform,
+    language,
+    screenResolution,
+    timestamp: new Date().toISOString()
+  };
+};
+
+// Session management
+let currentSessionId: string | null = null;
+let sessionStartTime: Date | null = null;
+let userId: number | null = null;
+
+export const Analytics = {
+  // Initialize analytics for a user
+  init(userIdParam: number) {
+    userId = userIdParam;
+  },
+
+  // Session tracking
+  async startSession(userIdParam: number, platform: 'web' | 'mobile' = 'web') {
+    try {
+      userId = userIdParam;
+      currentSessionId = generateSessionId();
+      sessionStartTime = new Date();
+      
+      const response = await apiRequest('POST', '/api/analytics/sessions', {
+        userId: userIdParam,
+        sessionId: currentSessionId,
+        platform,
+        deviceInfo: getDeviceInfo()
+      });
+      
+      console.log('Analytics: Session started', { sessionId: currentSessionId });
+      return await response.json();
+    } catch (error) {
+      console.error('Analytics: Failed to start session', error);
+    }
+  },
+
+  async endSession() {
+    if (!currentSessionId || !sessionStartTime) return;
+    
+    try {
+      const duration = Math.round((Date.now() - sessionStartTime.getTime()) / 1000);
+      
+      await apiRequest('PUT', `/api/analytics/sessions/${currentSessionId}/end`, {
+        duration
+      });
+      
+      console.log('Analytics: Session ended', { 
+        sessionId: currentSessionId, 
+        duration: `${duration}s` 
+      });
+      
+      currentSessionId = null;
+      sessionStartTime = null;
+    } catch (error) {
+      console.error('Analytics: Failed to end session', error);
+    }
+  },
+
+  // Event tracking
+  async logEvent(
+    eventType: string, 
+    eventCategory: string, 
+    eventTarget?: string, 
+    eventData?: any
+  ) {
+    if (!userId || !currentSessionId) return;
+    
+    try {
+      await apiRequest('POST', '/api/analytics/events', {
+        userId,
+        sessionId: currentSessionId,
+        eventType,
+        eventCategory,
+        eventTarget,
+        eventData
+      });
+      
+      console.log('Analytics: Event logged', { 
+        eventType, 
+        eventCategory, 
+        eventTarget 
+      });
+    } catch (error) {
+      console.error('Analytics: Failed to log event', error);
+    }
+  },
+
+  // Feature usage tracking
+  async trackFeatureUsage(featureName: string, timeSpent: number) {
+    if (!userId) return;
+    
+    try {
+      await apiRequest('POST', '/api/analytics/features', {
+        userId,
+        featureName,
+        timeSpent
+      });
+      
+      console.log('Analytics: Feature usage tracked', { 
+        featureName, 
+        timeSpent: `${timeSpent}s` 
+      });
+    } catch (error) {
+      console.error('Analytics: Failed to track feature usage', error);
+    }
+  },
+
+  // Convenience methods for common events
+  async trackAppOpen() {
+    await this.logEvent('app_open', 'engagement', 'application');
+  },
+
+  async trackPageView(pageName: string) {
+    await this.logEvent('page_view', 'navigation', pageName);
+  },
+
+  async trackButtonClick(buttonName: string, location?: string) {
+    await this.logEvent('button_click', 'engagement', buttonName, { location });
+  },
+
+  async trackChatMessageSent(messageLength: number) {
+    await this.logEvent('chat_message_sent', 'content_creation', 'ai_therapist', { 
+      messageLength 
+    });
+  },
+
+  async trackJournalEntry(entryLength: number, mood: string) {
+    await this.logEvent('journal_entry_created', 'content_creation', 'journal', { 
+      entryLength, 
+      mood 
+    });
+  },
+
+  async trackCommunityPost(postLength: number, tags: string[]) {
+    await this.logEvent('community_post_created', 'social', 'community', { 
+      postLength, 
+      tags 
+    });
+  },
+
+  async trackWellnessToolUsed(toolName: string, duration?: number) {
+    await this.logEvent('wellness_tool_used', 'wellness', toolName, { duration });
+  },
+
+  // Feature timing helpers
+  featureTimers: new Map<string, Date>(),
+
+  startFeatureTimer(featureName: string) {
+    this.featureTimers.set(featureName, new Date());
+  },
+
+  async endFeatureTimer(featureName: string) {
+    const startTime = this.featureTimers.get(featureName);
+    if (startTime) {
+      const timeSpent = Math.round((Date.now() - startTime.getTime()) / 1000);
+      await this.trackFeatureUsage(featureName, timeSpent);
+      this.featureTimers.delete(featureName);
+    }
+  },
+
+  // Analytics queries
+  async getUserStats(userIdParam: number) {
+    try {
+      const response = await apiRequest('GET', `/api/analytics/users/${userIdParam}/stats`);
+      return await response.json();
+    } catch (error) {
+      console.error('Analytics: Failed to get user stats', error);
+      return null;
+    }
+  },
+
+  async getAppUsageStats() {
+    try {
+      const response = await apiRequest('GET', '/api/analytics/app-usage');
+      return await response.json();
+    } catch (error) {
+      console.error('Analytics: Failed to get app usage stats', error);
+      return null;
+    }
+  }
+};
+
+// Auto-handle session cleanup on page unload
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeunload', () => {
+    Analytics.endSession();
+  });
+  
+  // Also handle visibility changes (when user switches tabs/minimizes)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && currentSessionId) {
+      Analytics.endSession();
+    }
+  });
+}

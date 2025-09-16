@@ -16,6 +16,7 @@ import { useLocalStorage } from "@/hooks/use-local-storage";
 import { sendMessageToAI } from "@/lib/openai";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { Analytics } from "@/lib/analytics";
 
 // Mock anonymous user ID for demo purposes
 const ANON_USER_ID = 1;
@@ -334,6 +335,11 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         
         setUser(newUser);
         setIsAuthenticated(true);
+        
+        // Initialize analytics tracking
+        Analytics.init(newUser.id);
+        Analytics.startSession(newUser.id, 'web');
+        Analytics.trackAppOpen();
       } catch (error) {
         console.error("Error creating user:", error);
       }
@@ -364,6 +370,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     
     setMessages(prev => [...prev, userMessage]);
     setIsSendingMessage(true);
+    
+    // Track chat message sent
+    Analytics.trackChatMessageSent(messageText.length);
     
     try {
       // Get AI response
@@ -420,6 +429,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       setJournalEntries(prev => [newEntry, ...prev]);
       setSelectedMood(null);
       
+      // Track journal entry creation
+      Analytics.trackJournalEntry(content.length, selectedMood);
+      
       toast({
         title: "Journal entry saved",
         description: "Your thoughts have been saved privately."
@@ -450,6 +462,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       const newPost = await response.json();
       
       setCommunityPosts(prev => [newPost, ...prev]);
+      
+      // Track community post creation
+      Analytics.trackCommunityPost(content.length, tags);
       
       toast({
         title: "Post shared",
