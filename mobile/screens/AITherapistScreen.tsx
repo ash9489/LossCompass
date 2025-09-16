@@ -109,6 +109,12 @@ export default function AITherapistScreen() {
           </TouchableOpacity>
         )}
         
+        <View style={styles.disclaimerContainer}>
+          <Text style={styles.disclaimerText}>
+            💙 Loss can make mistakes. Please seek professional help for medical advice or crisis support.
+          </Text>
+        </View>
+        
         <View style={styles.inputContainer}>
           <TextInput
             style={styles.input}
@@ -182,10 +188,23 @@ const styles = StyleSheet.create({
   sendButtonDisabled: {
     opacity: 0.5,
   },
+  disclaimerContainer: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: 'white',
+    borderTopWidth: 1,
+    borderTopColor: '#E5E5E5', // neutral-light color
+  },
+  disclaimerText: {
+    fontSize: 11,
+    color: '#888', // muted color
+    textAlign: 'center',
+    lineHeight: 16,
+  },
   scrollButton: {
     position: 'absolute',
     right: 16,
-    bottom: 70,
+    bottom: 120, // moved up to account for disclaimer
     backgroundColor: '#A99ED1', // primary color
     width: 36,
     height: 36,

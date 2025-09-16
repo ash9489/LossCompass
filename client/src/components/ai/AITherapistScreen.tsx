@@ -48,6 +48,7 @@ export default function AITherapistScreen() {
           <div>
             <h2 className="font-serif text-lg">AI Therapist</h2>
             <p className="text-xs text-neutral-medium">Available 24/7 for support</p>
+            <p className="text-xs text-neutral-medium mt-1">💙 Loss can make mistakes. Please seek professional help for medical advice or crisis support.</p>
           </div>
         </div>
       </header>
