@@ -4,6 +4,9 @@ import {
   journalEntries,
   communityPosts,
   aiConversations,
+  userSessions,
+  userEvents,
+  featureAnalytics,
   type User, 
   type InsertUser,
   type UserProfile,
@@ -14,6 +17,12 @@ import {
   type InsertCommunityPost,
   type AIConversation,
   type InsertAIConversation,
+  type UserSession,
+  type InsertUserSession,
+  type UserEvent,
+  type InsertUserEvent,
+  type FeatureAnalytics,
+  type InsertFeatureAnalytics,
   type Message
 } from "@shared/schema";
 
@@ -49,6 +58,38 @@ export interface IStorage {
   createAIConversation(conversation: InsertAIConversation): Promise<AIConversation>;
   getAIConversationsByUserId(userId: number): Promise<AIConversation[]>;
   addMessageToConversation(conversationId: number, message: Message): Promise<AIConversation | undefined>;
+  
+  // Analytics Operations
+  // Session tracking
+  createUserSession(session: InsertUserSession): Promise<UserSession>;
+  getActiveUserSession(userId: number): Promise<UserSession | undefined>;
+  endUserSession(sessionId: string, endTime: Date, duration: number): Promise<UserSession | undefined>;
+  
+  // Event tracking
+  logUserEvent(event: InsertUserEvent): Promise<UserEvent>;
+  getUserEvents(userId: number, limit?: number): Promise<UserEvent[]>;
+  getEventsByType(eventType: string, limit?: number): Promise<UserEvent[]>;
+  
+  // Feature analytics
+  updateFeatureUsage(userId: number, featureName: string, timeSpent: number): Promise<FeatureAnalytics>;
+  getFeatureAnalytics(userId: number): Promise<FeatureAnalytics[]>;
+  
+  // Analytics queries
+  getUserActivityStats(userId: number): Promise<{
+    totalSessions: number;
+    totalEvents: number;
+    chatMessagesSent: number;
+    journalEntriesCreated: number;
+    communityPostsCreated: number;
+    mostUsedFeature: string | null;
+  }>;
+  getAppUsageStats(): Promise<{
+    totalUsers: number;
+    activeUsersToday: number;
+    totalSessions: number;
+    averageSessionDuration: number;
+    topFeatures: { featureName: string; usageCount: number }[];
+  }>;
 }
 
 export class MemStorage implements IStorage {
@@ -58,11 +99,21 @@ export class MemStorage implements IStorage {
   private communityPosts: Map<number, CommunityPost>;
   private aiConversations: Map<number, AIConversation>;
   
+  // Analytics storage
+  private userSessions: Map<number, UserSession>;
+  private userEvents: Map<number, UserEvent>;
+  private featureAnalytics: Map<number, FeatureAnalytics>;
+  
   private userId: number;
   private profileId: number;
   private journalEntryId: number;
   private communityPostId: number;
   private aiConversationId: number;
+  
+  // Analytics ID counters
+  private sessionId: number;
+  private eventId: number;
+  private featureAnalyticsId: number;
 
   constructor() {
     this.users = new Map();
@@ -71,11 +122,21 @@ export class MemStorage implements IStorage {
     this.communityPosts = new Map();
     this.aiConversations = new Map();
     
+    // Initialize analytics storage
+    this.userSessions = new Map();
+    this.userEvents = new Map();
+    this.featureAnalytics = new Map();
+    
     this.userId = 1;
     this.profileId = 1;
     this.journalEntryId = 1;
     this.communityPostId = 1;
     this.aiConversationId = 1;
+    
+    // Initialize analytics ID counters
+    this.sessionId = 1;
+    this.eventId = 1;
+    this.featureAnalyticsId = 1;
     
     // Seed some community posts for initial display
     this.seedCommunityPosts();
@@ -255,6 +316,194 @@ export class MemStorage implements IStorage {
     const updatedConversation = { ...conversation, messages };
     this.aiConversations.set(conversationId, updatedConversation);
     return updatedConversation;
+  }
+  
+  // Analytics Operations Implementation
+  
+  // Session tracking
+  async createUserSession(session: InsertUserSession): Promise<UserSession> {
+    const id = this.sessionId++;
+    const timestamp = new Date();
+    const userSession: UserSession = { 
+      ...session, 
+      id, 
+      startTime: timestamp,
+      endTime: null,
+      duration: null,
+      pageViews: session.pageViews ?? 1,
+      isActive: session.isActive ?? true
+    };
+    this.userSessions.set(id, userSession);
+    return userSession;
+  }
+  
+  async getActiveUserSession(userId: number): Promise<UserSession | undefined> {
+    return Array.from(this.userSessions.values())
+      .find(session => session.userId === userId && session.isActive);
+  }
+  
+  async endUserSession(sessionId: string, endTime: Date, duration: number): Promise<UserSession | undefined> {
+    const session = Array.from(this.userSessions.values())
+      .find(s => s.sessionId === sessionId);
+    if (!session) return undefined;
+    
+    const updatedSession: UserSession = {
+      ...session,
+      endTime,
+      duration,
+      isActive: false
+    };
+    this.userSessions.set(session.id, updatedSession);
+    return updatedSession;
+  }
+  
+  // Event tracking
+  async logUserEvent(event: InsertUserEvent): Promise<UserEvent> {
+    const id = this.eventId++;
+    const timestamp = new Date();
+    const userEvent: UserEvent = { 
+      ...event, 
+      id, 
+      timestamp 
+    };
+    this.userEvents.set(id, userEvent);
+    return userEvent;
+  }
+  
+  async getUserEvents(userId: number, limit = 50): Promise<UserEvent[]> {
+    return Array.from(this.userEvents.values())
+      .filter(event => event.userId === userId)
+      .sort((a, b) => (b.timestamp?.getTime() || 0) - (a.timestamp?.getTime() || 0))
+      .slice(0, limit);
+  }
+  
+  async getEventsByType(eventType: string, limit = 50): Promise<UserEvent[]> {
+    return Array.from(this.userEvents.values())
+      .filter(event => event.eventType === eventType)
+      .sort((a, b) => (b.timestamp?.getTime() || 0) - (a.timestamp?.getTime() || 0))
+      .slice(0, limit);
+  }
+  
+  // Feature analytics
+  async updateFeatureUsage(userId: number, featureName: string, timeSpent: number): Promise<FeatureAnalytics> {
+    // Find existing analytics entry for this user and feature
+    const existingEntry = Array.from(this.featureAnalytics.values())
+      .find(analytics => analytics.userId === userId && analytics.featureName === featureName);
+    
+    if (existingEntry) {
+      // Update existing entry
+      const updatedAnalytics: FeatureAnalytics = {
+        ...existingEntry,
+        usageCount: (existingEntry.usageCount || 0) + 1,
+        totalTimeSpent: (existingEntry.totalTimeSpent || 0) + timeSpent,
+        lastUsed: new Date(),
+        updatedAt: new Date()
+      };
+      this.featureAnalytics.set(existingEntry.id, updatedAnalytics);
+      return updatedAnalytics;
+    } else {
+      // Create new entry
+      const id = this.featureAnalyticsId++;
+      const timestamp = new Date();
+      const analytics: FeatureAnalytics = {
+        id,
+        userId,
+        featureName,
+        usageCount: 1,
+        totalTimeSpent: timeSpent,
+        lastUsed: timestamp,
+        firstUsed: timestamp,
+        createdAt: timestamp,
+        updatedAt: timestamp
+      };
+      this.featureAnalytics.set(id, analytics);
+      return analytics;
+    }
+  }
+  
+  async getFeatureAnalytics(userId: number): Promise<FeatureAnalytics[]> {
+    return Array.from(this.featureAnalytics.values())
+      .filter(analytics => analytics.userId === userId)
+      .sort((a, b) => (b.usageCount || 0) - (a.usageCount || 0));
+  }
+  
+  // Analytics queries
+  async getUserActivityStats(userId: number): Promise<{
+    totalSessions: number;
+    totalEvents: number;
+    chatMessagesSent: number;
+    journalEntriesCreated: number;
+    communityPostsCreated: number;
+    mostUsedFeature: string | null;
+  }> {
+    const userSessions = Array.from(this.userSessions.values())
+      .filter(session => session.userId === userId);
+    
+    const userEvents = Array.from(this.userEvents.values())
+      .filter(event => event.userId === userId);
+    
+    const chatMessages = userEvents.filter(event => event.eventType === 'chat_message_sent');
+    const journalEntries = Array.from(this.journalEntries.values())
+      .filter(entry => entry.userId === userId);
+    const communityPosts = Array.from(this.communityPosts.values())
+      .filter(post => post.userId === userId);
+    
+    const featureAnalytics = Array.from(this.featureAnalytics.values())
+      .filter(analytics => analytics.userId === userId);
+    
+    const mostUsedFeature = featureAnalytics
+      .sort((a, b) => (b.usageCount || 0) - (a.usageCount || 0))[0]?.featureName || null;
+    
+    return {
+      totalSessions: userSessions.length,
+      totalEvents: userEvents.length,
+      chatMessagesSent: chatMessages.length,
+      journalEntriesCreated: journalEntries.length,
+      communityPostsCreated: communityPosts.length,
+      mostUsedFeature
+    };
+  }
+  
+  async getAppUsageStats(): Promise<{
+    totalUsers: number;
+    activeUsersToday: number;
+    totalSessions: number;
+    averageSessionDuration: number;
+    topFeatures: { featureName: string; usageCount: number }[];
+  }> {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    const activeUsersToday = Array.from(this.userSessions.values())
+      .filter(session => session.startTime && session.startTime >= today)
+      .map(session => session.userId)
+      .filter((userId, index, array) => array.indexOf(userId) === index).length;
+    
+    const allSessions = Array.from(this.userSessions.values());
+    const completedSessions = allSessions.filter(session => session.duration !== null);
+    const averageSessionDuration = completedSessions.length > 0 
+      ? completedSessions.reduce((sum, session) => sum + (session.duration || 0), 0) / completedSessions.length
+      : 0;
+    
+    // Aggregate feature usage across all users
+    const featureUsageMap = new Map<string, number>();
+    Array.from(this.featureAnalytics.values()).forEach(analytics => {
+      const currentCount = featureUsageMap.get(analytics.featureName) || 0;
+      featureUsageMap.set(analytics.featureName, currentCount + (analytics.usageCount || 0));
+    });
+    
+    const topFeatures = Array.from(featureUsageMap.entries())
+      .map(([featureName, usageCount]) => ({ featureName, usageCount }))
+      .sort((a, b) => b.usageCount - a.usageCount)
+      .slice(0, 5);
+    
+    return {
+      totalUsers: this.users.size,
+      activeUsersToday,
+      totalSessions: allSessions.length,
+      averageSessionDuration,
+      topFeatures
+    };
   }
   
   // Seed initial community posts for display
