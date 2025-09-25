@@ -46,12 +46,7 @@ export default {
     },
     apiUrl: 'https://bb11f985-ff88-451d-a45d-0ba9d8a042a2-00-254odv5ljsjbx.picard.replit.dev/api'
   },
-  plugins: [
-    'expo-camera',
-    'expo-image-picker',
-    'expo-file-system',
-    'expo-location'
-  ],
+  plugins: [],
   updates: {
     fallbackToCacheTimeout: 0
   }
