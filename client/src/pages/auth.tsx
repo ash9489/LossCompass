@@ -150,6 +150,7 @@ export default function Auth() {
         <Button
           className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl py-4 font-medium shadow-sm h-auto text-base"
           onClick={() => setCurrentStep('credentials')}
+          data-testid="button-get-started"
         >
           Get Started
         </Button>
@@ -161,6 +162,7 @@ export default function Auth() {
             setShowLogin(true);
             setCurrentStep('credentials');
           }}
+          data-testid="button-login"
         >
           I already have an account
         </Button>
@@ -223,7 +225,8 @@ export default function Auth() {
                   <FormLabel className="text-foreground font-medium">Username</FormLabel>
                   <FormControl>
                     <Input {...field} type="text" placeholder={showLogin ? "Enter your username" : "Choose a username"} 
-                           className="rounded-xl py-4 border-border focus:ring-primary text-base" />
+                           className="rounded-xl py-4 border-border focus:ring-primary text-base"
+                           data-testid="input-username" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -238,7 +241,8 @@ export default function Auth() {
                   <FormLabel className="text-foreground font-medium">Password</FormLabel>
                   <FormControl>
                     <Input {...field} type="password" placeholder={showLogin ? "Enter your password" : "Create a secure password"}
-                           className="rounded-xl py-4 border-border focus:ring-primary text-base" />
+                           className="rounded-xl py-4 border-border focus:ring-primary text-base"
+                           data-testid="input-password" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -249,6 +253,7 @@ export default function Auth() {
               type="submit" 
               className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl py-6 font-medium shadow-sm h-auto text-base"
               disabled={loginMutation.isPending || signupMutation.isPending}
+              data-testid="button-submit-auth"
             >
               {loginMutation.isPending || signupMutation.isPending 
                 ? 'Please wait...' 
@@ -311,6 +316,7 @@ export default function Auth() {
               onClick={() => handleRelationshipSelect(option.value as any)}
               disabled={signupMutation.isPending}
               className="w-full bg-white border-border rounded-xl py-6 px-4 text-left font-medium h-auto justify-start shadow-sm hover:bg-muted group"
+              data-testid={`button-relationship-${option.value}`}
             >
               <div className="flex items-center space-x-3">
                 <span className="text-2xl group-hover:scale-110 transition-transform">{option.icon}</span>

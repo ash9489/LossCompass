@@ -13,6 +13,27 @@ import {
   Keyboard,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
+
+// Robust URL builder that handles various Expo config sources
+const buildApiUrl = (path) => {
+  // Check all possible Expo config sources
+  const configUrl = Constants.expoConfig?.extra?.apiUrl || 
+                    Constants.manifest?.extra?.apiUrl ||
+                    Constants.manifest2?.extra?.apiUrl ||
+                    null;
+  
+  // For development, fall back to localhost; in production this should be configured
+  const baseUrl = configUrl || 'http://localhost:5000';
+  
+  // Normalize: remove trailing slashes and /api suffix
+  const normalizedBase = baseUrl.replace(/\/+$/, '').replace(/\/api\/?$/, '');
+  
+  // Ensure path starts with /api/
+  const normalizedPath = path.startsWith('/api/') ? path : `/api${path.startsWith('/') ? '' : '/'}${path}`;
+  
+  return `${normalizedBase}${normalizedPath}`;
+};
 
 export default function AITherapistScreen({ navigation }) {
   const [messages, setMessages] = useState([
@@ -46,11 +67,8 @@ export default function AITherapistScreen({ navigation }) {
     Keyboard.dismiss();
 
     try {
-      console.log('Sending message to AI API...');
-      
-      // Connect to your deployed Replit backend
-      const backendUrl = 'https://loss-compass-ashwin45.replit.app';
-      const response = await fetch(`${backendUrl}/api/ai/message`, {
+      // Build API URL using robust helper
+      const response = await fetch(buildApiUrl('/ai/message'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -61,14 +79,11 @@ export default function AITherapistScreen({ navigation }) {
         }),
       });
 
-      console.log('API Response status:', response.status);
-
       if (!response.ok) {
         throw new Error(`API request failed with status ${response.status}`);
       }
 
       const data = await response.json();
-      console.log('AI Response received:', data);
 
       // Create AI message and animate typing
       const aiMessage = {
@@ -98,7 +113,6 @@ export default function AITherapistScreen({ navigation }) {
         }, i * 30); // 30ms delay between characters for smooth typing
       }
     } catch (error) {
-      console.error('Error sending message:', error);
       
       // Show user-friendly error with debugging info
       Alert.alert(

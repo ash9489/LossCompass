@@ -44,7 +44,10 @@ export default {
     eas: {
       projectId: 'loss-app-mobile'
     },
-    apiUrl: 'https://bb11f985-ff88-451d-a45d-0ba9d8a042a2-00-254odv5ljsjbx.picard.replit.dev/api'
+    // Set EXPO_PUBLIC_API_URL environment variable to your backend URL
+    // For local development: http://localhost:5000/api
+    // For production: https://your-replit-app.replit.app/api
+    apiUrl: process.env.EXPO_PUBLIC_API_URL || 'http://localhost:5000/api'
   },
   plugins: [],
   updates: {

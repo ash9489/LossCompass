@@ -11,6 +11,27 @@ import {
   Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
+
+// Robust URL builder that handles various Expo config sources
+const buildApiUrl = (path) => {
+  // Check all possible Expo config sources
+  const configUrl = Constants.expoConfig?.extra?.apiUrl || 
+                    Constants.manifest?.extra?.apiUrl ||
+                    Constants.manifest2?.extra?.apiUrl ||
+                    null;
+  
+  // For development, fall back to localhost; in production this should be configured
+  const baseUrl = configUrl || 'http://localhost:5000';
+  
+  // Normalize: remove trailing slashes and /api suffix
+  const normalizedBase = baseUrl.replace(/\/+$/, '').replace(/\/api\/?$/, '');
+  
+  // Ensure path starts with /api/
+  const normalizedPath = path.startsWith('/api/') ? path : `/api${path.startsWith('/') ? '' : '/'}${path}`;
+  
+  return `${normalizedBase}${normalizedPath}`;
+};
 
 export default function CommunityScreen({ navigation }) {
   const [posts, setPosts] = useState([]);
@@ -25,15 +46,11 @@ export default function CommunityScreen({ navigation }) {
 
   const loadCommunityPosts = async () => {
     try {
-      console.log('Loading community posts...');
-      
-      // Connect to your deployed Replit backend
-      const backendUrl = 'https://loss-compass-ashwin45.replit.app';
+      // Build URL using robust helper
       const url = selectedTag 
-        ? `${backendUrl}/api/community?tag=${selectedTag}`
-        : `${backendUrl}/api/reddit/community`;
+        ? buildApiUrl(`/reddit/community?tag=${selectedTag}`)
+        : buildApiUrl('/reddit/community');
       
-      console.log('Fetching from:', url);
       const response = await fetch(url);
       
       if (!response.ok) {
@@ -41,10 +58,8 @@ export default function CommunityScreen({ navigation }) {
       }
       
       const data = await response.json();
-      console.log('Community posts loaded:', data.length, 'posts');
       setPosts(data);
     } catch (error) {
-      console.error('Error loading community posts:', error);
       
       // Show error to user
       alert(`Unable to load community posts: ${error.message}\n\nPlease check your internet connection and try again.`);
