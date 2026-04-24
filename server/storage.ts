@@ -564,7 +564,20 @@ export class MemStorage implements IStorage {
     ];
     
     posts.forEach(post => {
-      this.createCommunityPost(post);
+      const id = this.communityPostId++;
+      const communityPost: CommunityPost = {
+        ...post,
+        id,
+        likes: 0,
+        comments: 0,
+        status: 'approved',
+        moderatorId: null,
+        moderatorNote: null,
+        moderatedAt: null,
+        createdAt: new Date(),
+        tags: post.tags || null
+      };
+      this.communityPosts.set(id, communityPost);
     });
   }
   
@@ -572,6 +585,13 @@ export class MemStorage implements IStorage {
   private seedAnalyticsData() {
     // Create test users for analytics data
     const testUsers: User[] = [
+      {
+        id: this.userId++,
+        username: 'testuser',
+        password: 'password123',
+        relationship: 'mother',
+        createdAt: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000) // 60 days ago
+      },
       {
         id: this.userId++,
         username: 'testuser1',

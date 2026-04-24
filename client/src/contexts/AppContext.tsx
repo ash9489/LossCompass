@@ -311,24 +311,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     fetchCommunityPosts();
   }, []);
   
-  // Fetch community posts
+  // Fetch community posts (server handles Reddit fallback internally)
   const fetchCommunityPosts = async () => {
     try {
-      // First try to get posts from our Reddit integration
-      try {
-        const redditResponse = await fetch('/api/reddit/community');
-        if (redditResponse.ok) {
-          const redditData = await redditResponse.json();
-          if (redditData && redditData.length > 0) {
-            setCommunityPosts(redditData);
-            return;
-          }
-        }
-      } catch (redditError) {
-        console.log("Falling back to local posts:", redditError);
-      }
-      
-      // Fall back to local storage if Reddit integration fails
       const response = await fetch('/api/community');
       if (response.ok) {
         const data = await response.json();
@@ -517,17 +502,15 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         tags
       };
       
-      const response = await apiRequest('POST', '/api/community', postData);
-      const newPost = await response.json();
-      
-      setCommunityPosts(prev => [newPost, ...prev]);
+      await apiRequest('POST', '/api/community', postData);
       
       // Track community post creation
       Analytics.trackCommunityPost(content.length, tags);
       
+      // Don't add to local state — post is pending moderation and won't appear in approved feed
       toast({
-        title: "Post shared",
-        description: "Your story has been anonymously shared with the community."
+        title: "Post submitted for review",
+        description: "Your story will appear in the community once it has been reviewed."
       });
       
       // Return to community list

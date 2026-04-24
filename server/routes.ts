@@ -19,65 +19,6 @@ import { getFeaturedStories, getCommunityPosts } from "./services/redditService"
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY || "" });
 
-// Function to extract user context from conversation history
-function extractUserContext(messages: any[]): string | null {
-  const userMessages = messages.filter(msg => msg.role === 'user');
-  if (userMessages.length === 0) return null;
-  
-  const context: string[] = [];
-  
-  // Extract key details from user messages
-  userMessages.forEach(msg => {
-    const content = msg.content.toLowerCase();
-    
-    // Extract names
-    const nameMatch = content.match(/(?:i'm|im|my name is|i am) ([a-zA-Z]+)/);
-    if (nameMatch) {
-      context.push(`User's name: ${nameMatch[1]}`);
-    }
-    
-    // Extract loss details
-    if (content.includes('lost') && (content.includes('week') || content.includes('month'))) {
-      const timeMatch = content.match(/(\d+)\s*(week|month)s?\s*ago/);
-      const gestationMatch = content.match(/at\s*(\d+)\s*week/);
-      
-      if (timeMatch) {
-        context.push(`Lost baby ${timeMatch[1]} ${timeMatch[2]}s ago`);
-      }
-      if (gestationMatch) {
-        context.push(`Loss occurred at ${gestationMatch[1]} weeks gestation`);
-      }
-    }
-    
-    // Extract emotional themes
-    if (content.includes('guilt') || content.includes('blame')) {
-      context.push('Struggling with guilt/self-blame');
-    }
-    if (content.includes('angry') || content.includes('anger')) {
-      context.push('Experiencing anger');
-    }
-    if (content.includes('dream') || content.includes('dreams')) {
-      context.push('Having dreams about baby');
-    }
-    if (content.includes('work') || content.includes('job')) {
-      context.push('Concerns about work/returning to work');
-    }
-    
-    // Extract what helps
-    if (content.includes('breathing') && (content.includes('help') || content.includes('better'))) {
-      context.push('Breathing techniques have been helpful');
-    }
-    if (content.includes('grounding') && (content.includes('help') || content.includes('better'))) {
-      context.push('Grounding techniques have been helpful');
-    }
-  });
-  
-  // Remove duplicates
-  const uniqueContext = context.filter((item, index) => context.indexOf(item) === index);
-  
-  return uniqueContext.length > 0 ? uniqueContext.join('. ') : null;
-}
-
 export async function registerRoutes(app: Express): Promise<Server> {
   // User routes
   app.post("/api/users", async (req, res) => {
@@ -415,7 +356,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         
         // Only include the CURRENT conversation messages, not old ones
-        const currentConversation = conversations[conversations.length - 1];
+        // getAIConversationsByUserId sorts newest-first so index 0 is the current conversation
+        const currentConversation = conversations[0];
         const currentMessages = currentConversation.messages as any[];
         
         if (currentMessages && currentMessages.length > 0) {
@@ -461,8 +403,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
         conversationId = newConversation.id;
       } else {
-        // Add to existing conversation
-        const existingConversation = conversations[conversations.length - 1];
+        // Add to existing conversation (index 0 = newest, since sorted descending)
+        const existingConversation = conversations[0];
         await storage.addMessageToConversation(existingConversation.id, 
           { role: "user", content: message, timestamp: new Date().toISOString() }
         );
@@ -586,34 +528,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Test route to verify routing is working
-  app.put('/api/analytics/test-heartbeat', async (req, res) => {
-    console.log('TEST HEARTBEAT ROUTE HIT!');
-    res.json({ message: 'Test heartbeat working!' });
-  });
-
   app.put('/api/analytics/sessions/:sessionId/heartbeat', async (req, res) => {
-    console.log('HEARTBEAT ENDPOINT HIT:', req.params.sessionId, req.body);
     try {
       const { sessionId } = req.params;
       const { duration, isActive } = req.body;
       
-      console.log('Parsed params:', { sessionId, duration, isActive });
-      
       if (typeof duration !== 'number' || typeof isActive !== 'boolean') {
-        console.log('Validation failed:', typeof duration, typeof isActive);
         return res.status(400).json({ message: 'Duration (number) and isActive (boolean) are required' });
       }
       
       const session = await storage.updateSessionHeartbeat(sessionId, duration, isActive);
-      console.log('Storage result:', session);
       
       if (!session) {
-        console.log('Session not found for:', sessionId);
         return res.status(404).json({ message: 'Session not found' });
       }
       
-      console.log('Returning session:', session);
       res.json(session);
     } catch (error) {
       console.error('Update session heartbeat error:', error);

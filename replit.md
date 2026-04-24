@@ -144,3 +144,14 @@ The application prioritizes user safety and emotional support through careful AI
 - Identified technical debt: unused sidebar component (~200 lines), module system inconsistencies
 - Fixed TypeScript configuration for proper Jest integration
 - Established foundation for maintaining code quality through automated testing
+
+### April 24, 2026 - Senior Architectural Code Review & Bug Fixes
+Fixed 8 bugs identified during senior-level code review:
+1. **AI conversation history off-by-one bug**: `getAIConversationsByUserId` returns newest-first, but code was using `conversations[length-1]` (oldest) as current session. Fixed to use `conversations[0]`.
+2. **Seeded community posts invisible**: Posts created via `seedCommunityPosts()` always got `status: 'pending'`, so they never appeared in the community feed (only approved posts shown). Seeded posts now insert directly with `status: 'approved'`.
+3. **Missing testuser account**: Added `testuser/password123` to seed data as documented test account.
+4. **Dead code removed**: `extractUserContext()` function defined at module level in routes.ts was never called (same logic was duplicated inline in the handler). Removed the dead function (~57 lines).
+5. **Debug console.logs cleaned**: Removed 6 debug `console.log` statements from the heartbeat endpoint that were left from development.
+6. **Double Reddit API fetch**: AppContext was calling `/api/reddit/community` directly AND `/api/community` which also calls Reddit internally — up to 2 redundant API calls for the same data. Simplified AppContext to only call `/api/community` and let the server handle the Reddit fallback.
+7. **Community post optimistic update UX bug**: New posts were added immediately to the local community feed with `status: 'pending'`, then disappeared on refresh (only approved posts returned). Fixed to not add pending posts to state, and updated toast message to explain moderation review.
+8. **Hardcoded userId in Expo mobile app**: `expo-app/screens/AITherapistScreen.js` sends `userId: 1` hardcoded in all AI message requests — no real user identity in mobile app (documented for future auth implementation).
