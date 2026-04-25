@@ -25,6 +25,8 @@ import {
   type InsertFeatureAnalytics,
   type Message
 } from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, sql, and, asc } from "drizzle-orm";
 
 export interface IStorage {
   // User operations
@@ -887,4 +889,290 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+export class DatabaseStorage implements IStorage {
+  // User operations
+  async getUser(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const [user] = await db.insert(users).values(insertUser).returning();
+    return user;
+  }
+
+  async authenticateUser(username: string, password: string): Promise<User | null> {
+    const user = await this.getUserByUsername(username);
+    if (user && user.password === password) return user;
+    return null;
+  }
+
+  // User Profile operations
+  async getUserProfile(userId: number): Promise<UserProfile | undefined> {
+    const [profile] = await db.select().from(userProfiles).where(eq(userProfiles.userId, userId));
+    return profile;
+  }
+
+  async createUserProfile(profile: InsertUserProfile): Promise<UserProfile> {
+    const [created] = await db.insert(userProfiles).values(profile).returning();
+    return created;
+  }
+
+  async updateUserTags(userId: number, tags: string[]): Promise<UserProfile | undefined> {
+    const [updated] = await db
+      .update(userProfiles)
+      .set({ tags })
+      .where(eq(userProfiles.userId, userId))
+      .returning();
+    return updated;
+  }
+
+  // Journal entries operations
+  async createJournalEntry(entry: InsertJournalEntry): Promise<JournalEntry> {
+    const [created] = await db.insert(journalEntries).values(entry).returning();
+    return created;
+  }
+
+  async getJournalEntriesByUserId(userId: number): Promise<JournalEntry[]> {
+    return db.select().from(journalEntries)
+      .where(eq(journalEntries.userId, userId))
+      .orderBy(desc(journalEntries.createdAt));
+  }
+
+  async getJournalEntryById(id: number): Promise<JournalEntry | undefined> {
+    const [entry] = await db.select().from(journalEntries).where(eq(journalEntries.id, id));
+    return entry;
+  }
+
+  // Community posts operations
+  async createCommunityPost(post: InsertCommunityPost): Promise<CommunityPost> {
+    const [created] = await db.insert(communityPosts).values(post).returning();
+    return created;
+  }
+
+  async getCommunityPosts(limit = 10): Promise<CommunityPost[]> {
+    return db.select().from(communityPosts)
+      .where(eq(communityPosts.status, 'approved'))
+      .orderBy(desc(communityPosts.createdAt))
+      .limit(limit);
+  }
+
+  async getCommunityPostsByTag(tag: string): Promise<CommunityPost[]> {
+    return db.select().from(communityPosts)
+      .where(and(
+        eq(communityPosts.status, 'approved'),
+        sql`${communityPosts.tags} @> ARRAY[${tag}]::text[]`
+      ))
+      .orderBy(desc(communityPosts.createdAt));
+  }
+
+  async likeCommunityPost(id: number): Promise<CommunityPost | undefined> {
+    const [updated] = await db
+      .update(communityPosts)
+      .set({ likes: sql`${communityPosts.likes} + 1` })
+      .where(and(eq(communityPosts.id, id), eq(communityPosts.status, 'approved')))
+      .returning();
+    return updated;
+  }
+
+  async getPendingPosts(): Promise<CommunityPost[]> {
+    return db.select().from(communityPosts)
+      .where(eq(communityPosts.status, 'pending'))
+      .orderBy(asc(communityPosts.createdAt));
+  }
+
+  async moderatePost(postId: number, action: 'approve' | 'reject', moderatorId: number, moderatorNote?: string): Promise<CommunityPost | undefined> {
+    const [updated] = await db
+      .update(communityPosts)
+      .set({
+        status: action === 'approve' ? 'approved' : 'rejected',
+        moderatorId,
+        moderatorNote: moderatorNote || null,
+        moderatedAt: new Date()
+      })
+      .where(and(eq(communityPosts.id, postId), eq(communityPosts.status, 'pending')))
+      .returning();
+    return updated;
+  }
+
+  async getApprovedPosts(limit = 10): Promise<CommunityPost[]> {
+    return db.select().from(communityPosts)
+      .where(eq(communityPosts.status, 'approved'))
+      .orderBy(desc(communityPosts.createdAt))
+      .limit(limit);
+  }
+
+  // AI Conversation operations
+  async createAIConversation(conversation: InsertAIConversation): Promise<AIConversation> {
+    const [created] = await db.insert(aiConversations).values(conversation).returning();
+    return created;
+  }
+
+  async getAIConversationsByUserId(userId: number): Promise<AIConversation[]> {
+    return db.select().from(aiConversations)
+      .where(eq(aiConversations.userId, userId))
+      .orderBy(desc(aiConversations.createdAt));
+  }
+
+  async addMessageToConversation(conversationId: number, message: Message): Promise<AIConversation | undefined> {
+    const [existing] = await db.select().from(aiConversations).where(eq(aiConversations.id, conversationId));
+    if (!existing) return undefined;
+    const currentMessages = Array.isArray(existing.messages) ? existing.messages : [];
+    const [updated] = await db
+      .update(aiConversations)
+      .set({ messages: [...currentMessages, message] })
+      .where(eq(aiConversations.id, conversationId))
+      .returning();
+    return updated;
+  }
+
+  // Analytics Operations
+  async createUserSession(session: InsertUserSession): Promise<UserSession> {
+    const [created] = await db.insert(userSessions).values(session).returning();
+    return created;
+  }
+
+  async getActiveUserSession(userId: number): Promise<UserSession | undefined> {
+    const [session] = await db.select().from(userSessions)
+      .where(and(eq(userSessions.userId, userId), eq(userSessions.isActive, true)));
+    return session;
+  }
+
+  async updateSessionHeartbeat(sessionId: string, duration: number, isActive: boolean): Promise<UserSession | undefined> {
+    const [updated] = await db
+      .update(userSessions)
+      .set({ duration, isActive })
+      .where(eq(userSessions.sessionId, sessionId))
+      .returning();
+    return updated;
+  }
+
+  async endUserSession(sessionId: string, endTime: Date, duration: number): Promise<UserSession | undefined> {
+    const [updated] = await db
+      .update(userSessions)
+      .set({ endTime, duration, isActive: false })
+      .where(eq(userSessions.sessionId, sessionId))
+      .returning();
+    return updated;
+  }
+
+  async logUserEvent(event: InsertUserEvent): Promise<UserEvent> {
+    const [created] = await db.insert(userEvents).values(event).returning();
+    return created;
+  }
+
+  async getUserEvents(userId: number, limit = 50): Promise<UserEvent[]> {
+    return db.select().from(userEvents)
+      .where(eq(userEvents.userId, userId))
+      .orderBy(desc(userEvents.timestamp))
+      .limit(limit);
+  }
+
+  async getEventsByType(eventType: string, limit = 50): Promise<UserEvent[]> {
+    return db.select().from(userEvents)
+      .where(eq(userEvents.eventType, eventType))
+      .orderBy(desc(userEvents.timestamp))
+      .limit(limit);
+  }
+
+  async updateFeatureUsage(userId: number, featureName: string, timeSpent: number): Promise<FeatureAnalytics> {
+    const [existing] = await db.select().from(featureAnalytics)
+      .where(and(eq(featureAnalytics.userId, userId), eq(featureAnalytics.featureName, featureName)));
+
+    if (existing) {
+      const [updated] = await db
+        .update(featureAnalytics)
+        .set({
+          usageCount: sql`${featureAnalytics.usageCount} + 1`,
+          totalTimeSpent: sql`${featureAnalytics.totalTimeSpent} + ${timeSpent}`,
+          lastUsed: new Date(),
+          updatedAt: new Date()
+        })
+        .where(eq(featureAnalytics.id, existing.id))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db.insert(featureAnalytics).values({
+        userId,
+        featureName,
+        usageCount: 1,
+        totalTimeSpent: timeSpent,
+        lastUsed: new Date(),
+        firstUsed: new Date()
+      }).returning();
+      return created;
+    }
+  }
+
+  async getFeatureAnalytics(userId: number): Promise<FeatureAnalytics[]> {
+    return db.select().from(featureAnalytics)
+      .where(eq(featureAnalytics.userId, userId))
+      .orderBy(desc(featureAnalytics.usageCount));
+  }
+
+  async getUserActivityStats(userId: number): Promise<{
+    totalSessions: number;
+    totalEvents: number;
+    chatMessagesSent: number;
+    journalEntriesCreated: number;
+    communityPostsCreated: number;
+    mostUsedFeature: string | null;
+  }> {
+    const [sessionCount] = await db.select({ count: sql<number>`count(*)` }).from(userSessions).where(eq(userSessions.userId, userId));
+    const [eventCount] = await db.select({ count: sql<number>`count(*)` }).from(userEvents).where(eq(userEvents.userId, userId));
+    const [chatCount] = await db.select({ count: sql<number>`count(*)` }).from(userEvents).where(and(eq(userEvents.userId, userId), eq(userEvents.eventType, 'chat_message_sent')));
+    const [journalCount] = await db.select({ count: sql<number>`count(*)` }).from(journalEntries).where(eq(journalEntries.userId, userId));
+    const [postCount] = await db.select({ count: sql<number>`count(*)` }).from(communityPosts).where(eq(communityPosts.userId, userId));
+    const [topFeature] = await db.select().from(featureAnalytics).where(eq(featureAnalytics.userId, userId)).orderBy(desc(featureAnalytics.usageCount)).limit(1);
+
+    return {
+      totalSessions: Number(sessionCount?.count ?? 0),
+      totalEvents: Number(eventCount?.count ?? 0),
+      chatMessagesSent: Number(chatCount?.count ?? 0),
+      journalEntriesCreated: Number(journalCount?.count ?? 0),
+      communityPostsCreated: Number(postCount?.count ?? 0),
+      mostUsedFeature: topFeature?.featureName ?? null
+    };
+  }
+
+  async getAppUsageStats(): Promise<{
+    totalUsers: number;
+    activeUsersToday: number;
+    totalSessions: number;
+    averageSessionDuration: number;
+    topFeatures: { featureName: string; usageCount: number }[];
+  }> {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const [userCount] = await db.select({ count: sql<number>`count(*)` }).from(users);
+    const [sessionCount] = await db.select({ count: sql<number>`count(*)` }).from(userSessions);
+    const [activeToday] = await db.select({ count: sql<number>`count(distinct ${userSessions.userId})` }).from(userSessions).where(sql`${userSessions.startTime} >= ${today}`);
+    const [avgDuration] = await db.select({ avg: sql<number>`avg(${userSessions.duration})` }).from(userSessions).where(sql`${userSessions.duration} is not null`);
+
+    const topFeatures = await db
+      .select({
+        featureName: featureAnalytics.featureName,
+        usageCount: sql<number>`sum(${featureAnalytics.usageCount})`
+      })
+      .from(featureAnalytics)
+      .groupBy(featureAnalytics.featureName)
+      .orderBy(desc(sql`sum(${featureAnalytics.usageCount})`))
+      .limit(5);
+
+    return {
+      totalUsers: Number(userCount?.count ?? 0),
+      activeUsersToday: Number(activeToday?.count ?? 0),
+      totalSessions: Number(sessionCount?.count ?? 0),
+      averageSessionDuration: Number(avgDuration?.avg ?? 0),
+      topFeatures: topFeatures.map(f => ({ featureName: f.featureName, usageCount: Number(f.usageCount) }))
+    };
+  }
+}
+
+export const storage = new DatabaseStorage();
