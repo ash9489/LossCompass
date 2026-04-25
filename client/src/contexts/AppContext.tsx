@@ -117,10 +117,10 @@ const AppContext = createContext<AppContextType>({
 export const AppProvider = ({ children }: { children: ReactNode }) => {
   const { toast } = useToast();
   
-  // User state
-  const [user, setUser] = useState<User | null>(null);
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  // User state — persisted to localStorage so refresh doesn't log users out
+  const [user, setUser] = useLocalStorage<User | null>("loss_user", null);
+  const [userProfile, setUserProfile] = useLocalStorage<UserProfile | null>("loss_user_profile", null);
+  const [isAuthenticated, setIsAuthenticated] = useLocalStorage<boolean>("loss_authenticated", false);
   const [activeTab, setActiveTab] = useState("home");
   
   // Onboarding state
@@ -146,6 +146,23 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   // Community
   const [communityPosts, setCommunityPosts] = useState<CommunityPost[]>([]);
   
+  // Load journal entries from server when user is authenticated
+  useEffect(() => {
+    if (!user?.id) return;
+    const fetchJournalEntries = async () => {
+      try {
+        const response = await fetch(`/api/users/${user.id}/journal`);
+        if (response.ok) {
+          const data = await response.json();
+          setJournalEntries(data);
+        }
+      } catch (error) {
+        console.error("Error fetching journal entries:", error);
+      }
+    };
+    fetchJournalEntries();
+  }, [user?.id]);
+
   // Session lifecycle management
   useEffect(() => {
     if (!isAuthenticated || !user?.id) return;

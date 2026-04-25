@@ -37,7 +37,6 @@ export const Analytics = {
     try {
       // Don't start a new session if one is already active
       if (currentSessionId && sessionStartTime) {
-        console.log('Analytics: Session already active', { sessionId: currentSessionId });
         return;
       }
 
@@ -52,7 +51,6 @@ export const Analytics = {
         deviceInfo: getDeviceInfo()
       });
       
-      console.log('Analytics: Session started', { sessionId: currentSessionId });
       return await response.json();
     } catch (error) {
       console.error('Analytics: Failed to start session', error);
@@ -74,12 +72,7 @@ export const Analytics = {
         const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
         const success = navigator.sendBeacon(endpoint, blob);
         
-        if (success) {
-          console.log('Analytics: Session ended via sendBeacon', { 
-            sessionId: currentSessionId, 
-            duration: `${duration}s` 
-          });
-        } else {
+        if (!success) {
           // Fallback to regular request
           await apiRequest('PUT', `/api/analytics/sessions/${currentSessionId}/end`, payload);
         }
@@ -105,11 +98,6 @@ export const Analytics = {
       await apiRequest('PUT', `/api/analytics/sessions/${currentSessionId}/heartbeat`, {
         duration,
         isActive: true
-      });
-      
-      console.log('Analytics: Session heartbeat updated', { 
-        sessionId: currentSessionId, 
-        duration: `${duration}s` 
       });
     } catch (error) {
       console.error('Analytics: Failed to update session heartbeat', error);
@@ -148,11 +136,6 @@ export const Analytics = {
         userId,
         featureName,
         timeSpent
-      });
-      
-      console.log('Analytics: Feature usage tracked', { 
-        featureName, 
-        timeSpent: `${timeSpent}s` 
       });
     } catch (error) {
       console.error('Analytics: Failed to track feature usage', error);

@@ -155,3 +155,11 @@ Fixed 8 bugs identified during senior-level code review:
 6. **Double Reddit API fetch**: AppContext was calling `/api/reddit/community` directly AND `/api/community` which also calls Reddit internally — up to 2 redundant API calls for the same data. Simplified AppContext to only call `/api/community` and let the server handle the Reddit fallback.
 7. **Community post optimistic update UX bug**: New posts were added immediately to the local community feed with `status: 'pending'`, then disappeared on refresh (only approved posts returned). Fixed to not add pending posts to state, and updated toast message to explain moderation review.
 8. **Hardcoded userId in Expo mobile app**: `expo-app/screens/AITherapistScreen.js` sends `userId: 1` hardcoded in all AI message requests — no real user identity in mobile app (documented for future auth implementation).
+
+### April 24, 2026 - Usability Improvements
+Fixed 5 major usability issues:
+1. **Auth persisted across refresh**: `user`, `userProfile`, and `isAuthenticated` now saved to localStorage via `useLocalStorage`. Users stay logged in on browser refresh instead of being sent back to the login screen.
+2. **Journal entries loaded on login**: Added `useEffect` that fetches existing journal entries from `/api/users/:id/journal` whenever `user.id` is set. Previously entries were empty until the user created a new one in the same session.
+3. **Reddit posts strip markdown**: Community feed was showing raw `**bold**`, `##headers`, and other markdown syntax from Reddit posts. Added `stripMarkdown()` in `CommunityPost.tsx` to clean text before display.
+4. **Like/Comment buttons hidden for Reddit posts**: Reddit posts can't be liked/commented on via local API (they have no matching local DB entry). Added `isRedditPost()` detection via `redditUrl` field; like/comment buttons are hidden for external posts, and source is labeled "Reddit Community".
+5. **Analytics console.log spam removed**: The analytics library logged every session heartbeat (every 30 seconds), session start, session end, and feature tracking event to the browser console. All non-error log statements removed.
