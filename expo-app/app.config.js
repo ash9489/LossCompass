@@ -38,7 +38,7 @@ export default {
     eas: {
       projectId: '5e2aaace-e40c-4480-8d00-431f61458666'
     },
-    apiUrl: process.env.EXPO_PUBLIC_API_URL || 'http://localhost:5000'
+    apiUrl: process.env.EXPO_PUBLIC_API_URL || 'https://YOUR_DEPLOYED_APP.replit.app'
   },
   plugins: [],
   updates: {

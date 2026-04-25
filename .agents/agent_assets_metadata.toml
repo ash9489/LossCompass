@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "HXPGxwPSNyTI7xCjDvlA4"
+uri = "file://loss-ios-build.zip"
+type = "unspecified"
+title = "Loss — iOS Mobile App (ready to build)"
