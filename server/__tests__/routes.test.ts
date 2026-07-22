@@ -20,12 +20,6 @@ jest.mock('openai', () => ({
   }))
 }));
 
-// Mock Reddit service
-jest.mock('../services/redditService', () => ({
-  getStories: jest.fn().mockResolvedValue([]),
-  getCommunityPosts: jest.fn().mockResolvedValue([])
-}));
-
 describe('API Routes', () => {
   let app: any;
 
@@ -421,24 +415,6 @@ describe('API Routes', () => {
         status: 'approved',
         moderatorNote: 'Appropriate content'
       });
-    });
-  });
-
-  describe('Reddit integration routes', () => {
-    test('GET /api/reddit/stories should return reddit stories', async () => {
-      const response = await request(app)
-        .get('/api/reddit/stories')
-        .expect(200);
-
-      expect(Array.isArray(response.body)).toBe(true);
-    });
-
-    test('GET /api/reddit/community should return reddit community posts', async () => {
-      const response = await request(app)
-        .get('/api/reddit/community')
-        .expect(200);
-
-      expect(Array.isArray(response.body)).toBe(true);
     });
   });
 });

@@ -69,19 +69,19 @@ If you need to test native features or create a standalone app:
 
 ### Core Features to Test
 - **AI Therapist**: Send messages and receive supportive responses
-- **Community**: View real Reddit posts from pregnancy loss support communities
+- **Community**: Share anonymously and view others' moderated posts
 - **Journal**: Create mood-based journal entries
 - **Wellness Tools**: Breathing exercises and grounding techniques
 - **Resources**: Access to support articles and professional help
 
 ### API Integration
-The app connects to the backend at:
-`https://bb11f985-ff88-451d-a45d-0ba9d8a042a2-00-254odv5ljsjbx.picard.replit.dev/api`
+The app connects to the backend defined by `EXPO_PUBLIC_API_URL`
+(see `.env.example` and `eas.json`).
 
 Features that use real backend data:
-- Community posts from Reddit API
-- Featured stories from pregnancy loss subreddits
+- Community posts (user submissions, shown after moderation)
 - AI chat conversations (when OpenAI API key is configured)
+- Journal entries (per authenticated user)
 
 ### Testing Checklist
 
@@ -102,8 +102,8 @@ Features that use real backend data:
 - [ ] Chat history persists during session
 
 #### Community
-- [ ] Community posts load from Reddit API
-- [ ] Featured stories display correctly
+- [ ] Community posts load from the backend
+- [ ] Submitting a post enters the moderation queue
 - [ ] Content is appropriate and supportive
 
 #### Journal
@@ -136,7 +136,7 @@ Features that use real backend data:
 ### Backend Dependencies
 
 The mobile app requires the backend server to be running for full functionality:
-- Reddit API integration for community content
+- Community endpoint for user-submitted, moderated posts
 - AI chat endpoint for therapeutic conversations
 - User authentication and data persistence
 

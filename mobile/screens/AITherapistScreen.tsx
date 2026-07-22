@@ -79,7 +79,7 @@ export default function AITherapistScreen() {
         <FlatList
           ref={flatListRef}
           data={messages}
-          keyExtractor={(item, index) => `message-${index}`}
+          keyExtractor={(_item, index) => `message-${index}`}
           onScroll={handleScroll}
           style={styles.messagesList}
           contentContainerStyle={styles.messagesContainer}

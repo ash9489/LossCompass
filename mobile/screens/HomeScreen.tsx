@@ -8,13 +8,16 @@ import { useApp } from '../contexts/AppContext';
 type RootStackParamList = {
   Main: undefined;
   AITherapist: undefined;
+  Breathe: undefined;
+  Journal: undefined;
+  Resources: undefined;
 };
 
 type HomeScreenNavigationProp = StackNavigationProp<RootStackParamList>;
 
 export default function HomeScreen() {
   const navigation = useNavigation<HomeScreenNavigationProp>();
-  const { tools, featuredStories, setActiveTab } = useApp();
+  const { tools, setActiveTab } = useApp();
   
   React.useEffect(() => {
     setActiveTab('Home');
@@ -68,36 +71,6 @@ export default function HomeScreen() {
             </TouchableOpacity>
           ))}
         </View>
-      </View>
-      
-      {/* Featured stories */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Featured Stories</Text>
-        
-        {featuredStories.map(story => (
-          <View key={story.id} style={styles.storyCard}>
-            <View style={styles.storyHeader}>
-              <Text style={styles.storyAuthor}>{story.author}</Text>
-              <Text style={styles.storyMeta}>{story.location} • {story.timeAgo}</Text>
-            </View>
-            
-            <Text style={styles.storyContent} numberOfLines={4}>
-              {story.content}
-            </Text>
-            
-            <View style={styles.storyFooter}>
-              <View style={styles.storyStats}>
-                <Ionicons name="heart-outline" size={16} color="#747474" />
-                <Text style={styles.statText}>{story.likes}</Text>
-                <Ionicons name="chatbubble-outline" size={16} color="#747474" style={{ marginLeft: 12 }} />
-                <Text style={styles.statText}>{story.comments}</Text>
-              </View>
-              <TouchableOpacity>
-                <Text style={styles.readMore}>Read more</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        ))}
       </View>
       
       <View style={{ height: 24 }} />

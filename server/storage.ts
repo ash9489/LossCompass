@@ -27,6 +27,7 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, sql, and, asc } from "drizzle-orm";
+import { hashPassword, verifyPassword } from "./auth";
 
 export interface IStorage {
   // User operations
@@ -34,6 +35,7 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   authenticateUser(username: string, password: string): Promise<User | null>;
+  deleteUser(userId: number): Promise<boolean>;
   
   // User Profile operations
   getUserProfile(userId: number): Promise<UserProfile | undefined>;
@@ -167,12 +169,20 @@ export class MemStorage implements IStorage {
     return user;
   }
 
+  // MemStorage is an in-memory test-only fixture (see __tests__); it never ships
+  // and holds no real user data. Passwords here stay plaintext by design so the
+  // synchronous seed data works. Production auth uses DatabaseStorage below,
+  // which hashes via server/auth.ts.
   async authenticateUser(username: string, password: string): Promise<User | null> {
     const user = await this.getUserByUsername(username);
     if (user && user.password === password) {
       return user;
     }
     return null;
+  }
+
+  async deleteUser(userId: number): Promise<boolean> {
+    return this.users.delete(userId);
   }
   
   // User Profile operations
@@ -902,14 +912,42 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const [user] = await db.insert(users).values(insertUser).returning();
+    const hashed = await hashPassword(insertUser.password);
+    const [user] = await db
+      .insert(users)
+      .values({ ...insertUser, password: hashed })
+      .returning();
     return user;
   }
 
   async authenticateUser(username: string, password: string): Promise<User | null> {
     const user = await this.getUserByUsername(username);
-    if (user && user.password === password) return user;
+    if (user && (await verifyPassword(password, user.password))) return user;
     return null;
+  }
+
+  // Permanently delete a user and all data referencing them. Dependent rows are
+  // removed first to satisfy foreign-key constraints. Supports the in-app
+  // account-deletion requirement (App Store Guideline 5.1.1(v)).
+  async deleteUser(userId: number): Promise<boolean> {
+    // Analytics + content that reference the user
+    await db.delete(userEvents).where(eq(userEvents.userId, userId));
+    await db.delete(userSessions).where(eq(userSessions.userId, userId));
+    await db.delete(featureAnalytics).where(eq(featureAnalytics.userId, userId));
+    await db.delete(aiConversations).where(eq(aiConversations.userId, userId));
+    await db.delete(journalEntries).where(eq(journalEntries.userId, userId));
+    await db.delete(communityPosts).where(eq(communityPosts.userId, userId));
+    await db.delete(userProfiles).where(eq(userProfiles.userId, userId));
+
+    // This user may have moderated others' posts; clear that reference so the
+    // users-row delete below doesn't violate the moderatorId foreign key.
+    await db
+      .update(communityPosts)
+      .set({ moderatorId: null })
+      .where(eq(communityPosts.moderatorId, userId));
+
+    const deleted = await db.delete(users).where(eq(users.id, userId)).returning();
+    return deleted.length > 0;
   }
 
   // User Profile operations
