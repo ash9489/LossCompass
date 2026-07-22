@@ -2,10 +2,6 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 
-// Set Reddit API credentials
-process.env.REDDIT_CLIENT_ID = "ZEkMvBTuRqW_ldTKPB0C1w";
-process.env.REDDIT_CLIENT_SECRET = "nJfGCQWYyBSkzNumwt3yCeUPpdXfUQ";
-
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));

@@ -264,25 +264,6 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     }
   ]);
   
-  // Fetch featured stories from Reddit
-  useEffect(() => {
-    const fetchFeaturedStories = async () => {
-      try {
-        const response = await fetch('/api/reddit/stories');
-        if (response.ok) {
-          const data = await response.json();
-          if (data && data.length > 0) {
-            setFeaturedStories(data);
-          }
-        }
-      } catch (error) {
-        console.error("Error fetching featured stories:", error);
-      }
-    };
-    
-    fetchFeaturedStories();
-  }, []);
-  
   // Initialize resources
   const resources: Resource[] = [
     {
@@ -328,7 +309,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     fetchCommunityPosts();
   }, []);
   
-  // Fetch community posts (server handles Reddit fallback internally)
+  // Fetch community posts from local storage (moderated user submissions)
   const fetchCommunityPosts = async () => {
     try {
       const response = await fetch('/api/community');

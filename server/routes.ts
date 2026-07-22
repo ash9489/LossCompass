@@ -13,7 +13,6 @@ import {
 } from "@shared/schema";
 import OpenAI from "openai";
 import z from "zod";
-import { getFeaturedStories, getCommunityPosts } from "./services/redditService";
 
 // Initialize OpenAI client
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
@@ -92,6 +91,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to fetch profile" });
     }
   });
+
+  // Account deletion — removes the user and all associated data.
+  // NOTE: This trusts the :userId path param. Once session/JWT auth is added,
+  // gate this so a user can only delete their own account.
+  app.delete("/api/users/:userId", async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      if (Number.isNaN(userId)) {
+        return res.status(400).json({ message: "Invalid user id" });
+      }
+
+      const deleted = await storage.deleteUser(userId);
+      if (!deleted) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete user error:", error);
+      res.status(500).json({ message: "Failed to delete account" });
+    }
+  });
   
   // Journal entry routes
   app.post("/api/journal", async (req, res) => {
@@ -118,28 +139,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // Reddit integration routes
-  app.get("/api/reddit/stories", async (req, res) => {
-    try {
-      const stories = await getFeaturedStories();
-      res.json(stories);
-    } catch (error) {
-      console.error("Error fetching Reddit stories:", error);
-      res.status(500).json({ message: "Failed to fetch stories from Reddit" });
-    }
-  });
-
-  app.get("/api/reddit/community", async (req, res) => {
-    try {
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
-      const posts = await getCommunityPosts(limit);
-      res.json(posts);
-    } catch (error) {
-      console.error("Error fetching Reddit community posts:", error);
-      res.status(500).json({ message: "Failed to fetch community posts from Reddit" });
-    }
-  });
-
   // Community post routes
   app.post("/api/community", async (req, res) => {
     try {
@@ -158,27 +157,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/community", async (req, res) => {
     try {
       const { limit, tag } = req.query;
-      
+
       if (tag && typeof tag === 'string') {
-        // For now, we still use local storage for tag filtering
-        // In the future, we could add tag filtering to the Reddit API
         const posts = await storage.getCommunityPostsByTag(tag);
         return res.json(posts);
       }
-      
-      // Try to get posts from Reddit first
-      try {
-        const limitNum = limit ? parseInt(limit as string) : 20;
-        const redditPosts = await getCommunityPosts(limitNum);
-        
-        if (redditPosts && redditPosts.length > 0) {
-          return res.json(redditPosts);
-        }
-      } catch (redditError) {
-        console.error("Failed to fetch from Reddit, falling back to local storage:", redditError);
-      }
-      
-      // Fall back to local storage if Reddit fails
+
       const limitNum = limit ? parseInt(limit as string) : undefined;
       const posts = await storage.getCommunityPosts(limitNum);
       res.json(posts);
