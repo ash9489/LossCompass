@@ -1,10 +1,19 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-// Note: In a production React Native app with Expo, we would use:
-// import AsyncStorage from '@react-native-async-storage/async-storage';
-// For now, we'll use a simpler approach without the dependency
-
-// API Configuration
-const API_BASE_URL = 'https://bb11f985-ff88-451d-a45d-0ba9d8a042a2-00-254odv5ljsjbx.picard.replit.dev/api';
+import {
+  API_BASE_URL,
+  ApiError,
+  login as apiLogin,
+  signup as apiSignup,
+  getJournalEntries,
+  createJournalEntry as apiCreateJournalEntry,
+  sendAiMessage,
+  getCommunityPosts,
+  createCommunityPost as apiCreateCommunityPost,
+  likeCommunityPost as apiLikeCommunityPost,
+  deleteAccount as apiDeleteAccount,
+  type AuthUser,
+} from '../services/api';
+import { saveSession, loadSession, clearSession } from '../services/session';
 
 // Types
 type Relationship = 'mother' | 'father' | 'other';
@@ -23,16 +32,6 @@ interface Tool {
   icon: string;
   bgColor: string;
   route: string;
-}
-
-interface Story {
-  id: string;
-  author: string;
-  location: string;
-  timeAgo: string;
-  content: string;
-  likes: number;
-  comments: number;
 }
 
 interface Resource {
@@ -65,34 +64,40 @@ interface CommunityPost {
   createdAt: Date;
 }
 
-// Mock anonymous user ID for demo purposes
-const ANON_USER_ID = 1;
-
 // Define the shape of the context
 interface AppContextType {
-  // User state
+  // Auth / user state
   isAuthenticated: boolean;
+  authLoading: boolean;
+  userId: number | null;
+  username: string | null;
+  authError: string | null;
   activeTab: string;
-  
+
   // Onboarding state
   isOnboarding: boolean;
   selectedRelationship: Relationship | null;
   selectedTags: string[];
-  
+
   // Content
   tools: Tool[];
-  featuredStories: Story[];
   journalEntries: JournalEntry[];
   communityPosts: CommunityPost[];
   resources: Resource[];
-  
+
   // AI Chat
   messages: Message[];
   isSendingMessage: boolean;
-  
+
   // Journal
   selectedMood: Mood | null;
-  
+
+  // Auth functions
+  login: (username: string, password: string) => Promise<boolean>;
+  signup: (username: string, password: string, relationship: Relationship) => Promise<boolean>;
+  logout: () => Promise<void>;
+  deleteAccount: (password: string) => Promise<boolean>;
+
   // Functions
   setActiveTab: (tab: string) => void;
   startOnboarding: () => void;
@@ -107,26 +112,41 @@ interface AppContextType {
   filterCommunityPostsByTag: (tag: string | null) => Promise<void>;
 }
 
+const WELCOME_MESSAGE: Message = {
+  role: 'ai',
+  content:
+    "Hello, I'm here to listen and support you. This is a safe space. Would you like to talk about what you're experiencing?",
+  timestamp: new Date().toISOString(),
+};
+
 // Create context with default values
 const AppContext = createContext<AppContextType>({
   isAuthenticated: false,
+  authLoading: true,
+  userId: null,
+  username: null,
+  authError: null,
   activeTab: 'home',
-  
+
   isOnboarding: true,
   selectedRelationship: null,
   selectedTags: [],
-  
+
   tools: [],
-  featuredStories: [],
   journalEntries: [],
   communityPosts: [],
   resources: [],
-  
+
   messages: [],
   isSendingMessage: false,
-  
+
   selectedMood: null,
-  
+
+  login: async () => false,
+  signup: async () => false,
+  logout: async () => {},
+  deleteAccount: async () => false,
+
   setActiveTab: () => {},
   startOnboarding: () => {},
   finishOnboarding: () => {},
@@ -142,52 +162,58 @@ const AppContext = createContext<AppContextType>({
 
 // Provider component
 export const AppProvider = ({ children }: { children: ReactNode }) => {
-  // User state
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [activeTab, setActiveTab] = useState("home");
-  
+  // Auth / user state
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState('home');
+
+  const isAuthenticated = authUser !== null;
+  const userId = authUser?.id ?? null;
+  const username = authUser?.username ?? null;
+
   // Onboarding state
-  const [isOnboarding, setIsOnboarding] = useState(true);
+  const [isOnboarding, setIsOnboarding] = useState(false);
   const [selectedRelationship, setSelectedRelationship] = useState<Relationship | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  
+
   // AI Chat
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      role: 'ai',
-      content: "Hello, I'm here to listen and support you. This is a safe space. Would you like to talk about what you're experiencing?",
-      timestamp: new Date().toISOString()
-    }
-  ]);
+  const [messages, setMessages] = useState<Message[]>([WELCOME_MESSAGE]);
   const [isSendingMessage, setIsSendingMessage] = useState(false);
-  
+
   // Journal
   const [selectedMood, setSelectedMood] = useState<Mood | null>(null);
   const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
-  
+
   // Community
   const [communityPosts, setCommunityPosts] = useState<CommunityPost[]>([]);
-  
-  // Check if user has completed onboarding before
+
+  // Restore any saved session on startup
   useEffect(() => {
-    const checkOnboarding = async () => {
+    (async () => {
       try {
-        // For development, we'll default to onboarding complete
-        // In production, this would use AsyncStorage
-        setIsOnboarding(false);
-      } catch (error) {
-        console.error("Error reading onboarding status:", error);
+        const saved = await loadSession();
+        if (saved) {
+          setAuthUser(saved);
+        }
+      } finally {
+        setAuthLoading(false);
       }
-    };
-    
-    // Initialize the app
-    checkOnboarding();
-    
-    // Fetch data from our Reddit proxy service
-    fetchCommunityPosts();
-    fetchFeaturedStories();
+    })();
   }, []);
-  
+
+  // Load per-user + shared content whenever the authenticated user changes
+  useEffect(() => {
+    if (!authUser) {
+      // Clear user-specific state on logout
+      setJournalEntries([]);
+      setMessages([WELCOME_MESSAGE]);
+      return;
+    }
+    loadJournalEntries(authUser.id);
+    fetchCommunityPosts();
+  }, [authUser]);
+
   // Initialize tools
   const tools: Tool[] = [
     {
@@ -196,7 +222,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       description: 'Express your feelings privately',
       icon: 'pencil',
       bgColor: 'rgba(169, 232, 212, 0.3)',
-      route: 'Journal'
+      route: 'Journal',
     },
     {
       id: '2',
@@ -204,7 +230,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       description: 'Guided breathing exercise',
       icon: 'wind',
       bgColor: 'rgba(229, 190, 198, 0.3)',
-      route: 'Breathe'
+      route: 'Breathe',
     },
     {
       id: '3',
@@ -212,48 +238,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       description: 'Articles on healing',
       icon: 'book',
       bgColor: 'rgba(169, 158, 209, 0.3)',
-      route: 'Resources'
-    }
+      route: 'Resources',
+    },
   ];
-  
-  // Initialize with empty array, will be populated in useEffect
-  const [featuredStories, setFeaturedStories] = useState<Story[]>([]);
-  
-  // Fetch featured stories from Reddit
-  const fetchFeaturedStories = async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/reddit/stories`);
-      if (!response.ok) {
-        throw new Error('Network response was not ok');
-      }
-      const data = await response.json();
-      setFeaturedStories(data);
-    } catch (error) {
-      console.error("Error fetching featured stories:", error);
-      // Fallback content if API fails
-      setFeaturedStories([
-        {
-          id: '1',
-          author: 'Anonymous',
-          location: 'Michigan',
-          timeAgo: '2 days ago',
-          content: "After my third miscarriage, I felt so isolated. No one in my family knew what to say, and I couldn't blame them. Finding this community has been the first time I've felt truly understood...",
-          likes: 24,
-          comments: 12
-        },
-        {
-          id: '2',
-          author: 'Anonymous',
-          location: 'Oregon',
-          timeAgo: '1 week ago',
-          content: "It's been two months since our stillbirth. I've started taking small walks every morning, and for the first time since it happened, I noticed the color of the sky today. It was the most vivid blue...",
-          likes: 37,
-          comments: 8
-        }
-      ]);
-    }
-  };
-  
+
   // Initialize resources
   const resources: Resource[] = [
     {
@@ -263,7 +251,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       icon: 'medkit',
       type: 'support',
       action: 'https://www.psychologytoday.com/us/therapists/grief',
-      actionLabel: 'Search Providers'
+      actionLabel: 'Search Providers',
     },
     {
       id: '2',
@@ -272,7 +260,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       icon: 'book',
       type: 'article',
       action: '#',
-      actionLabel: 'Read more'
+      actionLabel: 'Read more',
     },
     {
       id: '3',
@@ -281,7 +269,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       icon: 'heart',
       type: 'guide',
       action: '#',
-      actionLabel: 'Read more'
+      actionLabel: 'Read more',
     },
     {
       id: '4',
@@ -290,256 +278,285 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       icon: 'people',
       type: 'support',
       action: 'https://www.postpartum.net/get-help/loss-grief-in-pregnancy-postpartum/',
-      actionLabel: 'Find Groups'
-    }
+      actionLabel: 'Find Groups',
+    },
   ];
-  
-  // Fetch community posts from API
+
+  // ---- Data loading ----
+
+  const loadJournalEntries = async (uid: number) => {
+    try {
+      const entries = await getJournalEntries(uid);
+      setJournalEntries(
+        entries.map((e) => ({
+          id: e.id,
+          userId: e.userId,
+          title: e.title,
+          content: e.content,
+          mood: e.mood,
+          isPrivate: e.isPrivate,
+          createdAt: new Date(e.createdAt),
+        }))
+      );
+    } catch (error) {
+      console.error('Error loading journal entries:', error);
+    }
+  };
+
   const fetchCommunityPosts = async () => {
     try {
-      // Use our Reddit integration to fetch real community posts
-      const response = await fetch(`${API_BASE_URL}/reddit/community`);
-      if (!response.ok) {
-        throw new Error('Network response was not ok');
-      }
-      const data = await response.json();
-      setCommunityPosts(data);
+      const posts = await getCommunityPosts(20);
+      setCommunityPosts(
+        posts.map((p) => ({
+          id: p.id,
+          userId: p.userId,
+          content: p.content,
+          tags: p.tags || [],
+          likes: p.likes,
+          comments: p.comments,
+          createdAt: new Date(p.createdAt),
+        }))
+      );
     } catch (error) {
-      console.error("Error fetching community posts:", error);
-      // If fetch fails, still provide some content for users
-      setCommunityPosts([
-        {
-          id: 1,
-          userId: 1,
-          content: "Today marks one month since our loss. I lit a candle this morning and sat in silence for a few minutes. It felt like the first peaceful moment I've had since it happened.",
-          tags: ["healing", "rituals"],
-          likes: 5,
-          comments: 2,
-          createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000)
-        },
-        {
-          id: 2,
-          userId: 1,
-          content: "Has anyone else struggled with how to respond when people ask if you have children after a loss? I never know what to say and end up feeling worse.",
-          tags: ["question", "social"],
-          likes: 8,
-          comments: 4,
-          createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000)
-        }
-      ]);
+      console.error('Error fetching community posts:', error);
+      setCommunityPosts([]);
     }
   };
-  
-  // Onboarding functions
-  const startOnboarding = () => {
-    setIsOnboarding(true);
-  };
-  
-  const finishOnboarding = async () => {
+
+  // ---- Auth ----
+
+  const login = async (uname: string, password: string): Promise<boolean> => {
+    setAuthError(null);
     try {
-      // In production with proper setup, we would save to AsyncStorage:
-      // await AsyncStorage.setItem('@onboarding_complete', 'true');
-      
-      // For now, we'll just update the state directly
-      setIsOnboarding(false);
-      setIsAuthenticated(true);
-      
-      console.log("Onboarding completed successfully");
+      const user = await apiLogin({ username: uname.trim(), password });
+      await saveSession(user);
+      setAuthUser(user);
+      return true;
     } catch (error) {
-      console.error("Error saving onboarding status:", error);
+      setAuthError(error instanceof ApiError ? error.message : 'Unable to log in. Please try again.');
+      return false;
     }
   };
-  
-  // Tag functions
+
+  const signup = async (
+    uname: string,
+    password: string,
+    relationship: Relationship
+  ): Promise<boolean> => {
+    setAuthError(null);
+    try {
+      const user = await apiSignup({ username: uname.trim(), password, relationship });
+      await saveSession(user);
+      // New users go through onboarding (incl. the consent step) before the app.
+      setSelectedRelationship(relationship);
+      setIsOnboarding(true);
+      setAuthUser(user);
+      return true;
+    } catch (error) {
+      setAuthError(error instanceof ApiError ? error.message : 'Unable to sign up. Please try again.');
+      return false;
+    }
+  };
+
+  const logout = async (): Promise<void> => {
+    await clearSession();
+    setAuthUser(null);
+    setActiveTab('home');
+  };
+
+  const deleteAccount = async (password: string): Promise<boolean> => {
+    if (!authUser) return false;
+    try {
+      await apiDeleteAccount(authUser.id, password);
+      await clearSession();
+      setAuthUser(null);
+      return true;
+    } catch (error) {
+      setAuthError(
+        error instanceof ApiError ? error.message : 'Unable to delete account. Please try again.'
+      );
+      return false;
+    }
+  };
+
+  // ---- Onboarding ----
+
+  const startOnboarding = () => setIsOnboarding(true);
+
+  const finishOnboarding = async () => {
+    setIsOnboarding(false);
+  };
+
   const toggleTag = (tag: string) => {
-    setSelectedTags(prev => 
-      prev.includes(tag) 
-        ? prev.filter(t => t !== tag) 
-        : [...prev, tag]
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
     );
   };
-  
-  // AI message functions
+
+  // ---- AI message ----
+
   const sendMessage = async (messageText: string) => {
     if (!messageText.trim()) return;
-    
-    // Add user message
+    if (!userId) {
+      console.warn('sendMessage called without an authenticated user');
+      return;
+    }
+
     const userMessage: Message = {
       role: 'user',
       content: messageText,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     };
-    
-    setMessages(prev => [...prev, userMessage]);
+    setMessages((prev) => [...prev, userMessage]);
     setIsSendingMessage(true);
-    
+
     try {
-      // Call the AI API endpoint
-      const response = await fetch(`${API_BASE_URL}/ai/chat`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          message: messageText,
-          conversationHistory: messages
-        })
-      });
-      
-      if (!response.ok) {
-        throw new Error('AI service temporarily unavailable');
-      }
-      
-      const data = await response.json();
-      
+      const data = await sendAiMessage({ userId, message: messageText });
       const aiResponse: Message = {
         role: 'ai',
         content: data.response || "I'm here to listen and support you.",
-        timestamp: new Date().toISOString()
+        timestamp: data.timestamp || new Date().toISOString(),
       };
-      
-      setMessages(prev => [...prev, aiResponse]);
+      setMessages((prev) => [...prev, aiResponse]);
     } catch (error) {
-      console.error("Error getting AI response:", error);
-      
-      // Fallback responses if API call fails
-      const fallbackResponses = [
-        "I'm really sorry you're going through this. It's a profound loss, and your feelings are completely valid.",
-        "Thank you for sharing that with me. Grief can feel overwhelming, especially after pregnancy loss. How have you been taking care of yourself?",
-        "It sounds like you're carrying a heavy burden right now. Many people experience similar feelings after loss, though everyone's journey is unique.",
-        "It's completely normal to feel this way. The emotions that come with pregnancy loss can be intense and unpredictable.",
-        "I'm here to listen whenever you need to talk. Sometimes just expressing these feelings can help, even a little bit."
-      ];
-      
+      console.error('Error getting AI response:', error);
       const fallbackResponse: Message = {
         role: 'ai',
-        content: fallbackResponses[Math.floor(Math.random() * fallbackResponses.length)],
-        timestamp: new Date().toISOString()
+        content:
+          "I'm having trouble connecting right now, but I'm still here with you. Please try again in a moment. If you need immediate support, tap Resources for crisis help.",
+        timestamp: new Date().toISOString(),
       };
-      
-      setMessages(prev => [...prev, fallbackResponse]);
+      setMessages((prev) => [...prev, fallbackResponse]);
     } finally {
       setIsSendingMessage(false);
     }
   };
-  
-  // Journal functions
-  const selectMood = (mood: Mood) => {
-    setSelectedMood(mood);
-  };
-  
+
+  // ---- Journal ----
+
+  const selectMood = (mood: Mood) => setSelectedMood(mood);
+
   const createJournalEntry = async (title: string, content: string) => {
     if (!selectedMood) {
-      alert("Please select a mood before saving your entry");
+      alert('Please select a mood before saving your entry');
       return;
     }
-    
+    if (!userId) {
+      alert('Please log in to save journal entries');
+      return;
+    }
+
     try {
-      const newEntry: JournalEntry = {
-        id: Date.now(),
-        userId: ANON_USER_ID,
+      const created = await apiCreateJournalEntry({
+        userId,
         title,
         content,
         mood: selectedMood,
         isPrivate: true,
-        createdAt: new Date()
+      });
+      const entry: JournalEntry = {
+        id: created.id,
+        userId: created.userId,
+        title: created.title,
+        content: created.content,
+        mood: created.mood,
+        isPrivate: created.isPrivate,
+        createdAt: new Date(created.createdAt),
       };
-      
-      setJournalEntries(prev => [newEntry, ...prev]);
+      setJournalEntries((prev) => [entry, ...prev]);
       setSelectedMood(null);
-      
-      // In a real app, we would save this to the API
-      alert("Journal entry saved");
     } catch (error) {
-      console.error("Error creating journal entry:", error);
-      alert("Failed to save entry");
+      console.error('Error creating journal entry:', error);
+      alert('Failed to save entry. Please try again.');
     }
   };
-  
-  // Community functions
+
+  // ---- Community ----
+
   const createCommunityPost = async (content: string, tags: string[]) => {
+    if (!userId) {
+      alert('Please log in to share with the community');
+      return;
+    }
     try {
-      const newPost: CommunityPost = {
-        id: Date.now(),
-        userId: ANON_USER_ID,
-        content,
-        tags,
-        likes: 0,
-        comments: 0,
-        createdAt: new Date()
-      };
-      
-      setCommunityPosts(prev => [newPost, ...prev]);
-      
-      // In a real app, we would save this to the API
-      alert("Post shared with the community");
+      await apiCreateCommunityPost({ userId, content, tags });
+      // Posts enter a moderation queue (status: pending) before appearing publicly.
+      alert('Thank you for sharing. Your post will appear after a brief review.');
     } catch (error) {
-      console.error("Error creating community post:", error);
-      alert("Failed to share post");
+      console.error('Error creating community post:', error);
+      alert('Failed to share post. Please try again.');
     }
   };
-  
+
   const likeCommunityPost = async (postId: number) => {
+    // Optimistic update
+    setCommunityPosts((prev) =>
+      prev.map((post) => (post.id === postId ? { ...post, likes: post.likes + 1 } : post))
+    );
     try {
-      setCommunityPosts(prev => 
-        prev.map(post => 
-          post.id === postId 
-            ? { ...post, likes: post.likes + 1 } 
-            : post
-        )
-      );
-      
-      // In a real app, we would update this on the API
+      await apiLikeCommunityPost(postId);
     } catch (error) {
-      console.error("Error liking post:", error);
+      console.error('Error liking post:', error);
+      // Roll back on failure
+      setCommunityPosts((prev) =>
+        prev.map((post) => (post.id === postId ? { ...post, likes: post.likes - 1 } : post))
+      );
     }
   };
-  
+
   const filterCommunityPostsByTag = async (tag: string | null) => {
     try {
       if (tag) {
-        // Filter posts by tag
-        const mockFilteredPosts = [
-          {
-            id: 1,
-            userId: 1,
-            content: "Today marks one month since our loss. I lit a candle this morning and sat in silence for a few minutes. It felt like the first peaceful moment I've had since it happened.",
-            tags: ["healing", "rituals"],
-            likes: 5,
-            comments: 2,
-            createdAt: new Date()
-          }
-        ];
-        
-        setCommunityPosts(mockFilteredPosts);
+        const response = await fetch(`${API_BASE_URL}/community?tag=${encodeURIComponent(tag)}`);
+        if (!response.ok) throw new Error('Network response was not ok');
+        const data = await response.json();
+        setCommunityPosts(
+          data.map((p: any) => ({
+            id: p.id,
+            userId: p.userId,
+            content: p.content,
+            tags: p.tags || [],
+            likes: p.likes,
+            comments: p.comments,
+            createdAt: new Date(p.createdAt),
+          }))
+        );
       } else {
         fetchCommunityPosts();
       }
     } catch (error) {
-      console.error("Error filtering posts:", error);
+      console.error('Error filtering posts:', error);
     }
   };
-  
+
   // Context value
   const contextValue: AppContextType = {
     isAuthenticated,
+    authLoading,
+    userId,
+    username,
+    authError,
     activeTab,
-    
+
     isOnboarding,
     selectedRelationship,
     selectedTags,
-    
+
     tools,
-    featuredStories,
     journalEntries,
     communityPosts,
     resources,
-    
+
     messages,
     isSendingMessage,
-    
+
     selectedMood,
-    
+
+    login,
+    signup,
+    logout,
+    deleteAccount,
+
     setActiveTab,
     startOnboarding,
     finishOnboarding,
@@ -550,14 +567,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     createJournalEntry,
     createCommunityPost,
     likeCommunityPost,
-    filterCommunityPostsByTag
+    filterCommunityPostsByTag,
   };
 
-  return (
-    <AppContext.Provider value={contextValue}>
-      {children}
-    </AppContext.Provider>
-  );
+  return <AppContext.Provider value={contextValue}>{children}</AppContext.Provider>;
 };
 
 // Custom hook for using the context

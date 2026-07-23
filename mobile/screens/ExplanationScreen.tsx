@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, View, Text, TouchableOpacity, Image } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,7 +15,7 @@ type OnboardingStackParamList = {
 type ExplanationScreenNavigationProp = StackNavigationProp<OnboardingStackParamList, 'Explanation'>;
 
 export default function ExplanationScreen() {
-  const navigation = React.useNavigation<ExplanationScreenNavigationProp>();
+  const navigation = useNavigation<ExplanationScreenNavigationProp>();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -47,7 +48,7 @@ export default function ExplanationScreen() {
             <View style={styles.featureContent}>
               <Text style={styles.featureTitle}>Community</Text>
               <Text style={styles.featureText}>
-                Connect with real stories from others who have experienced pregnancy loss, sourced from supportive Reddit communities.
+                Share anonymously and connect with others who understand what you're going through.
               </Text>
             </View>
           </View>

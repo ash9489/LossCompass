@@ -53,7 +53,6 @@ The application uses PostgreSQL with the following core entities:
 - **Content Moderation**: Three-tier approval system (pending, approved, rejected)
 - **Anonymous Sharing**: Users can share experiences without identity exposure
 - **Tag-based Filtering**: Content categorization by experience type
-- **Reddit Integration**: Curated content from supportive Reddit communities
 
 ### Journal Feature
 - **Mood Tracking**: Four emotional states (grieving, overwhelmed, numb, hopeful)
@@ -92,7 +91,6 @@ The application uses PostgreSQL with the following core entities:
 ### Core Services
 - **Neon Database**: Serverless PostgreSQL hosting
 - **OpenAI API**: GPT-4o for AI conversations
-- **Reddit API**: Community content aggregation
 - **Replit**: Development and hosting platform
 
 ### Development Tools
@@ -123,7 +121,6 @@ The application uses PostgreSQL with the following core entities:
 ### Environment Configuration
 - Database URL for PostgreSQL connection
 - OpenAI API key for AI functionality
-- Reddit API credentials for community content
 - Session secrets for authentication security
 
 The application prioritizes user safety and emotional support through careful AI prompting, content moderation, and anonymous interaction capabilities. The architecture supports both immediate deployment and future scaling needs while maintaining data privacy and therapeutic effectiveness.

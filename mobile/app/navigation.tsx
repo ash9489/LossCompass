@@ -1,4 +1,5 @@
 import React from 'react';
+import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,6 +14,9 @@ import OnboardingScreen from '../screens/OnboardingScreen';
 import RelationshipScreen from '../screens/RelationshipScreen';
 import ConsentScreen from '../screens/ConsentScreen';
 import TaggingScreen from '../screens/TaggingScreen';
+import LoginScreen from '../screens/LoginScreen';
+import SignupScreen from '../screens/SignupScreen';
+import AccountScreen from '../screens/AccountScreen';
 import { useApp } from '../contexts/AppContext';
 
 // Define our navigator parameter lists
@@ -21,6 +25,11 @@ type RootStackParamList = {
   AITherapist: undefined;
   Breathe: undefined;
   Onboarding: undefined;
+};
+
+type AuthStackParamList = {
+  Login: undefined;
+  Signup: undefined;
 };
 
 type OnboardingStackParamList = {
@@ -36,11 +45,23 @@ type TabParamList = {
   Community: undefined;
   Journal: undefined;
   Resources: undefined;
+  Account: undefined;
 };
 
 const Tab = createBottomTabNavigator<TabParamList>();
 const Stack = createStackNavigator<RootStackParamList>();
+const AuthStack = createStackNavigator<AuthStackParamList>();
 const OnboardingStack = createStackNavigator<OnboardingStackParamList>();
+
+// Auth stack navigator (shown when no user is logged in)
+function AuthNavigator() {
+  return (
+    <AuthStack.Navigator screenOptions={{ headerShown: false }}>
+      <AuthStack.Screen name="Login" component={LoginScreen} />
+      <AuthStack.Screen name="Signup" component={SignupScreen} />
+    </AuthStack.Navigator>
+  );
+}
 
 // Tab navigator for the main app screens
 function TabNavigator() {
@@ -49,7 +70,7 @@ function TabNavigator() {
       screenOptions={({ route }) => ({
         tabBarIcon: ({ color, size }) => {
           let iconName: keyof typeof Ionicons.glyphMap = 'home';
-          
+
           if (route.name === 'Home') {
             iconName = 'home';
           } else if (route.name === 'Community') {
@@ -58,8 +79,10 @@ function TabNavigator() {
             iconName = 'book';
           } else if (route.name === 'Resources') {
             iconName = 'heart';
+          } else if (route.name === 'Account') {
+            iconName = 'person';
           }
-          
+
           return <Ionicons name={iconName} size={size} color={color} />;
         },
         tabBarActiveTintColor: '#A99ED1', // Primary color
@@ -70,6 +93,8 @@ function TabNavigator() {
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Community" component={CommunityScreen} />
       <Tab.Screen name="Journal" component={JournalScreen} />
+      <Tab.Screen name="Resources" component={ResourcesScreen} />
+      <Tab.Screen name="Account" component={AccountScreen} />
     </Tab.Navigator>
   );
 }
@@ -92,8 +117,22 @@ function OnboardingNavigator() {
 
 // Main navigation component
 export default function Navigation() {
-  const { isOnboarding } = useApp();
-  
+  const { isAuthenticated, authLoading, isOnboarding } = useApp();
+
+  // While restoring a saved session, show a neutral loading screen
+  if (authLoading) {
+    return (
+      <View style={styles.loading}>
+        <ActivityIndicator size="large" color="#A99ED1" />
+      </View>
+    );
+  }
+
+  // Not logged in -> auth flow
+  if (!isAuthenticated) {
+    return <AuthNavigator />;
+  }
+
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       {isOnboarding ? (
@@ -101,18 +140,18 @@ export default function Navigation() {
       ) : (
         <>
           <Stack.Screen name="Main" component={TabNavigator} />
-          <Stack.Screen 
-            name="AITherapist" 
-            component={AITherapistScreen} 
+          <Stack.Screen
+            name="AITherapist"
+            component={AITherapistScreen}
             options={{
               headerShown: true,
               title: 'AI Therapist',
               headerTintColor: '#A99ED1'
             }}
           />
-          <Stack.Screen 
-            name="Breathe" 
-            component={BreatheScreen} 
+          <Stack.Screen
+            name="Breathe"
+            component={BreatheScreen}
             options={{
               headerShown: false
             }}
@@ -122,3 +161,12 @@ export default function Navigation() {
     </Stack.Navigator>
   );
 }
+
+const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#FFFBF5',
+  },
+});
