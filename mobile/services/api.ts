@@ -32,6 +32,14 @@ export class ApiError extends Error {
   }
 }
 
+// Session token sent as a Bearer header on every request. Set on
+// login/signup/session-restore and cleared on logout (see AppContext).
+let authToken: string | null = null;
+
+export function setAuthToken(token: string | null): void {
+  authToken = token;
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   let response: Response;
   try {
@@ -39,6 +47,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       ...options,
       headers: {
         'Content-Type': 'application/json',
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         ...(options.headers || {}),
       },
     });
@@ -78,6 +87,11 @@ export interface AuthUser {
   relationship: Relationship;
 }
 
+/** Login/signup response: the user plus their session token. */
+export interface AuthResponse extends AuthUser {
+  token: string;
+}
+
 export interface JournalEntryDTO {
   id: number;
   userId: number;
@@ -110,8 +124,8 @@ export function signup(input: {
   username: string;
   password: string;
   relationship: Relationship;
-}): Promise<AuthUser> {
-  return request<AuthUser>('/auth/signup', {
+}): Promise<AuthResponse> {
+  return request<AuthResponse>('/auth/signup', {
     method: 'POST',
     body: JSON.stringify(input),
   });
@@ -120,8 +134,8 @@ export function signup(input: {
 export function login(input: {
   username: string;
   password: string;
-}): Promise<AuthUser> {
-  return request<AuthUser>('/auth/login', {
+}): Promise<AuthResponse> {
+  return request<AuthResponse>('/auth/login', {
     method: 'POST',
     body: JSON.stringify(input),
   });

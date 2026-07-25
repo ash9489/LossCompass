@@ -13,6 +13,8 @@ import {
 } from "@shared/schema";
 import OpenAI from "openai";
 import z from "zod";
+import { issueToken } from "./auth";
+import { requireAuth, requireSelf, requireAdmin, type AuthedRequest } from "./middleware";
 
 // Initialize OpenAI client
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
@@ -35,19 +37,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // User profile routes
-  app.post("/api/users/:userId/profile", async (req, res) => {
+  app.post("/api/users/:userId/profile", requireSelf, async (req, res) => {
     try {
       const { userId } = req.params;
       const profileData = insertUserProfileSchema.parse({
         ...req.body,
         userId: parseInt(userId)
       });
-      
+
       const user = await storage.getUser(parseInt(userId));
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
-      
+
       const profile = await storage.createUserProfile(profileData);
       res.status(201).json(profile);
     } catch (error) {
@@ -58,28 +60,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     }
   });
-  
-  app.patch("/api/users/:userId/tags", async (req, res) => {
+
+  app.patch("/api/users/:userId/tags", requireSelf, async (req, res) => {
     try {
       const { userId } = req.params;
       const { tags } = req.body;
-      
+
       if (!Array.isArray(tags)) {
         return res.status(400).json({ message: "Tags must be an array" });
       }
-      
+
       const profile = await storage.updateUserTags(parseInt(userId), tags);
       if (!profile) {
         return res.status(404).json({ message: "Profile not found" });
       }
-      
+
       res.json(profile);
     } catch (error) {
       res.status(500).json({ message: "Failed to update tags" });
     }
   });
-  
-  app.get("/api/users/:userId/profile", async (req, res) => {
+
+  app.get("/api/users/:userId/profile", requireSelf, async (req, res) => {
     try {
       const { userId } = req.params;
       const profile = await storage.getUserProfile(parseInt(userId));
@@ -93,9 +95,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Account deletion — removes the user and all associated data.
-  // The caller must prove ownership by supplying the account's current
+  // Requires a valid session token for this user AND the account's current
   // password in the request body.
-  app.delete("/api/users/:userId", async (req, res) => {
+  app.delete("/api/users/:userId", requireSelf, async (req, res) => {
     try {
       const userId = parseInt(req.params.userId);
       if (Number.isNaN(userId)) {
@@ -130,9 +132,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Journal entry routes
-  app.post("/api/journal", async (req, res) => {
+  app.post("/api/journal", requireAuth, async (req, res) => {
     try {
-      const entryData = insertJournalEntrySchema.parse(req.body);
+      // The entry is always created for the authenticated user, regardless of
+      // any userId in the request body.
+      const entryData = insertJournalEntrySchema.parse({
+        ...req.body,
+        userId: (req as AuthedRequest).userId
+      });
       const entry = await storage.createJournalEntry(entryData);
       res.status(201).json(entry);
     } catch (error) {
@@ -143,8 +150,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     }
   });
-  
-  app.get("/api/users/:userId/journal", async (req, res) => {
+
+  app.get("/api/users/:userId/journal", requireSelf, async (req, res) => {
     try {
       const { userId } = req.params;
       const entries = await storage.getJournalEntriesByUserId(parseInt(userId));
@@ -155,9 +162,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Community post routes
-  app.post("/api/community", async (req, res) => {
+  app.post("/api/community", requireAuth, async (req, res) => {
     try {
-      const postData = insertCommunityPostSchema.parse(req.body);
+      // Posts are always attributed to the authenticated user.
+      const postData = insertCommunityPostSchema.parse({
+        ...req.body,
+        userId: (req as AuthedRequest).userId
+      });
       const post = await storage.createCommunityPost(postData);
       res.status(201).json(post);
     } catch (error) {
@@ -186,7 +197,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  app.post("/api/community/:postId/like", async (req, res) => {
+  app.post("/api/community/:postId/like", requireAuth, async (req, res) => {
     try {
       const { postId } = req.params;
       const post = await storage.likeCommunityPost(parseInt(postId));
@@ -201,8 +212,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Moderation endpoints
-  app.get("/api/moderation/pending", async (req, res) => {
+  // Moderation endpoints (admin-only; disabled unless ADMIN_TOKEN is set)
+  app.get("/api/moderation/pending", requireAdmin, async (req, res) => {
     try {
       const posts = await storage.getPendingPosts();
       res.json(posts);
@@ -212,7 +223,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/moderation/:id/moderate", async (req, res) => {
+  app.post("/api/moderation/:id/moderate", requireAdmin, async (req, res) => {
     try {
       const postId = parseInt(req.params.id);
       const { action, moderatorNote } = req.body;
@@ -235,9 +246,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // AI conversation routes
-  app.post("/api/ai/conversations", async (req, res) => {
+  app.post("/api/ai/conversations", requireAuth, async (req, res) => {
     try {
-      const conversationData = insertAIConversationSchema.parse(req.body);
+      const conversationData = insertAIConversationSchema.parse({
+        ...req.body,
+        userId: (req as AuthedRequest).userId
+      });
       const conversation = await storage.createAIConversation(conversationData);
       res.status(201).json(conversation);
     } catch (error) {
@@ -248,8 +262,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     }
   });
-  
-  app.get("/api/users/:userId/ai/conversations", async (req, res) => {
+
+  app.get("/api/users/:userId/ai/conversations", requireSelf, async (req, res) => {
     try {
       const { userId } = req.params;
       const conversations = await storage.getAIConversationsByUserId(parseInt(userId));
@@ -258,15 +272,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to fetch AI conversations" });
     }
   });
-  
-  app.post("/api/ai/message", async (req, res) => {
+
+  app.post("/api/ai/message", requireAuth, async (req, res) => {
     try {
-      const { userId, message } = req.body;
-      
+      const { message } = req.body;
+      // The conversation belongs to the authenticated user — never a
+      // client-supplied id.
+      const userId = (req as AuthedRequest).userId;
+
       if (!message || typeof message !== 'string') {
         return res.status(400).json({ message: "Invalid message" });
       }
-      
+
       // Get current session conversation for this user
       const conversations = await storage.getAIConversationsByUserId(userId);
       const conversationHistory: Array<{role: 'system' | 'user' | 'assistant'; content: string}> = [];
@@ -448,16 +465,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const user = await storage.authenticateUser(username, password);
-      
+
       if (!user) {
         return res.status(401).json({ message: 'Invalid credentials' });
       }
 
-      // In production, set up proper session/JWT here
-      res.json({ 
-        id: user.id, 
-        username: user.username, 
-        relationship: user.relationship 
+      res.json({
+        id: user.id,
+        username: user.username,
+        relationship: user.relationship,
+        token: issueToken(user.id)
       });
     } catch (error) {
       console.error('Login error:', error);
@@ -481,11 +498,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Create new user
       const user = await storage.createUser({ username, password, relationship });
-      
-      res.json({ 
-        id: user.id, 
-        username: user.username, 
-        relationship: user.relationship 
+
+      res.json({
+        id: user.id,
+        username: user.username,
+        relationship: user.relationship,
+        token: issueToken(user.id)
       });
     } catch (error) {
       console.error('Signup error:', error);
@@ -496,9 +514,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Analytics API Routes
   
   // Session tracking
-  app.post('/api/analytics/sessions', async (req, res) => {
+  app.post('/api/analytics/sessions', requireAuth, async (req, res) => {
     try {
-      const sessionData = insertUserSessionSchema.parse(req.body);
+      const sessionData = insertUserSessionSchema.parse({
+        ...req.body,
+        userId: (req as AuthedRequest).userId
+      });
       const session = await storage.createUserSession(sessionData);
       res.status(201).json(session);
     } catch (error) {
@@ -511,7 +532,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/analytics/sessions/:userId/active', async (req, res) => {
+  app.get('/api/analytics/sessions/:userId/active', requireSelf, async (req, res) => {
     try {
       const { userId } = req.params;
       const session = await storage.getActiveUserSession(parseInt(userId));
@@ -527,7 +548,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/analytics/sessions/:sessionId/heartbeat', async (req, res) => {
+  app.put('/api/analytics/sessions/:sessionId/heartbeat', requireAuth, async (req, res) => {
     try {
       const { sessionId } = req.params;
       const { duration, isActive } = req.body;
@@ -549,7 +570,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/analytics/sessions/:sessionId/end', async (req, res) => {
+  app.put('/api/analytics/sessions/:sessionId/end', requireAuth, async (req, res) => {
     try {
       const { sessionId } = req.params;
       const { duration } = req.body;
@@ -572,9 +593,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Event tracking
-  app.post('/api/analytics/events', async (req, res) => {
+  app.post('/api/analytics/events', requireAuth, async (req, res) => {
     try {
-      const eventData = insertUserEventSchema.parse(req.body);
+      const eventData = insertUserEventSchema.parse({
+        ...req.body,
+        userId: (req as AuthedRequest).userId
+      });
       const event = await storage.logUserEvent(eventData);
       res.status(201).json(event);
     } catch (error) {
@@ -587,7 +611,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/analytics/events/:userId', async (req, res) => {
+  app.get('/api/analytics/events/:userId', requireSelf, async (req, res) => {
     try {
       const { userId } = req.params;
       const { limit } = req.query;
@@ -601,7 +625,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/analytics/events/type/:eventType', async (req, res) => {
+  app.get('/api/analytics/events/type/:eventType', requireAdmin, async (req, res) => {
     try {
       const { eventType } = req.params;
       const { limit } = req.query;
@@ -616,14 +640,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Feature analytics
-  app.post('/api/analytics/features', async (req, res) => {
+  app.post('/api/analytics/features', requireAuth, async (req, res) => {
     try {
-      const { userId, featureName, timeSpent } = req.body;
-      
-      if (!userId || !featureName || typeof timeSpent !== 'number') {
-        return res.status(400).json({ message: 'userId, featureName, and timeSpent are required' });
+      const userId = (req as AuthedRequest).userId;
+      const { featureName, timeSpent } = req.body;
+
+      if (!featureName || typeof timeSpent !== 'number') {
+        return res.status(400).json({ message: 'featureName and timeSpent are required' });
       }
-      
+
       const analytics = await storage.updateFeatureUsage(userId, featureName, timeSpent);
       res.json(analytics);
     } catch (error) {
@@ -632,7 +657,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/analytics/features/:userId', async (req, res) => {
+  app.get('/api/analytics/features/:userId', requireSelf, async (req, res) => {
     try {
       const { userId } = req.params;
       const analytics = await storage.getFeatureAnalytics(parseInt(userId));
@@ -644,7 +669,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Analytics dashboard queries
-  app.get('/api/analytics/users/:userId/stats', async (req, res) => {
+  app.get('/api/analytics/users/:userId/stats', requireSelf, async (req, res) => {
     try {
       const { userId } = req.params;
       const stats = await storage.getUserActivityStats(parseInt(userId));
@@ -655,7 +680,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/analytics/app-usage', async (req, res) => {
+  app.get('/api/analytics/app-usage', requireAdmin, async (req, res) => {
     try {
       const stats = await storage.getAppUsageStats();
       res.json(stats);
