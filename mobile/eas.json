@@ -16,13 +16,13 @@
         "simulator": true
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://REPLACE_WITH_YOUR_REPLIT_DEPLOYMENT.replit.app/api"
+        "EXPO_PUBLIC_API_URL": "https://loss-compass-ashwin45.replit.app/api"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://REPLACE_WITH_YOUR_REPLIT_DEPLOYMENT.replit.app/api"
+        "EXPO_PUBLIC_API_URL": "https://loss-compass-ashwin45.replit.app/api"
       }
     }
   },
