@@ -39,17 +39,35 @@ export default function AccountScreen() {
         {
           text: 'Delete Everything',
           style: 'destructive',
-          onPress: async () => {
-            setWorking(true);
-            const ok = await deleteAccount();
-            setWorking(false);
-            if (!ok) {
-              Alert.alert(
-                'Could not delete account',
-                'Something went wrong. Please try again in a moment.'
-              );
-            }
-            // On success, auth state clears and navigation returns to Login.
+          onPress: () => {
+            Alert.prompt(
+              'Confirm your password',
+              'Enter your password to permanently delete your account.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Delete',
+                  style: 'destructive',
+                  onPress: async (password?: string) => {
+                    if (!password) {
+                      Alert.alert('Password required', 'Your password is needed to delete the account.');
+                      return;
+                    }
+                    setWorking(true);
+                    const ok = await deleteAccount(password);
+                    setWorking(false);
+                    if (!ok) {
+                      Alert.alert(
+                        'Could not delete account',
+                        'The password may be incorrect. Please try again.'
+                      );
+                    }
+                    // On success, auth state clears and navigation returns to Login.
+                  },
+                },
+              ],
+              'secure-text'
+            );
           },
         },
       ]

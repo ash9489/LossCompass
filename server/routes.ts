@@ -93,13 +93,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Account deletion — removes the user and all associated data.
-  // NOTE: This trusts the :userId path param. Once session/JWT auth is added,
-  // gate this so a user can only delete their own account.
+  // The caller must prove ownership by supplying the account's current
+  // password in the request body.
   app.delete("/api/users/:userId", async (req, res) => {
     try {
       const userId = parseInt(req.params.userId);
       if (Number.isNaN(userId)) {
         return res.status(400).json({ message: "Invalid user id" });
+      }
+
+      const { password } = req.body || {};
+      if (!password || typeof password !== "string") {
+        return res.status(400).json({ message: "Password required to delete account" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const verified = await storage.authenticateUser(user.username, password);
+      if (!verified) {
+        return res.status(403).json({ message: "Incorrect password" });
       }
 
       const deleted = await storage.deleteUser(userId);
