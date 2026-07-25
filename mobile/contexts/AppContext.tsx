@@ -96,7 +96,7 @@ interface AppContextType {
   login: (username: string, password: string) => Promise<boolean>;
   signup: (username: string, password: string, relationship: Relationship) => Promise<boolean>;
   logout: () => Promise<void>;
-  deleteAccount: () => Promise<boolean>;
+  deleteAccount: (password: string) => Promise<boolean>;
 
   // Functions
   setActiveTab: (tab: string) => void;
@@ -364,10 +364,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     setActiveTab('home');
   };
 
-  const deleteAccount = async (): Promise<boolean> => {
+  const deleteAccount = async (password: string): Promise<boolean> => {
     if (!authUser) return false;
     try {
-      await apiDeleteAccount(authUser.id);
+      await apiDeleteAccount(authUser.id, password);
       await clearSession();
       setAuthUser(null);
       return true;

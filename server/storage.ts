@@ -27,7 +27,7 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, sql, and, asc } from "drizzle-orm";
-import { hashPassword, verifyPassword } from "./auth";
+import { hashPassword, verifyPassword, isHashed } from "./auth";
 
 export interface IStorage {
   // User operations
@@ -922,7 +922,20 @@ export class DatabaseStorage implements IStorage {
 
   async authenticateUser(username: string, password: string): Promise<User | null> {
     const user = await this.getUserByUsername(username);
-    if (user && (await verifyPassword(password, user.password))) return user;
+    if (!user) return null;
+
+    if (isHashed(user.password)) {
+      if (await verifyPassword(password, user.password)) return user;
+      return null;
+    }
+
+    // Legacy plain-text password: compare directly, then transparently
+    // upgrade the stored credential to a scrypt hash on successful login.
+    if (user.password === password) {
+      const upgraded = await hashPassword(password);
+      await db.update(users).set({ password: upgraded }).where(eq(users.id, user.id));
+      return { ...user, password: upgraded };
+    }
     return null;
   }
 

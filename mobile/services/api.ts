@@ -184,8 +184,9 @@ export function likeCommunityPost(postId: number): Promise<CommunityPostDTO> {
 
 // ---- Account ----
 
-export function deleteAccount(userId: number): Promise<{ success: boolean }> {
+export function deleteAccount(userId: number, password: string): Promise<{ success: boolean }> {
   return request<{ success: boolean }>(`/users/${userId}`, {
     method: 'DELETE',
+    body: JSON.stringify({ password }),
   });
 }
