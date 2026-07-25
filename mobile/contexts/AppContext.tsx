@@ -11,6 +11,7 @@ import {
   createCommunityPost as apiCreateCommunityPost,
   likeCommunityPost as apiLikeCommunityPost,
   deleteAccount as apiDeleteAccount,
+  setAuthToken,
   type AuthUser,
 } from '../services/api';
 import { saveSession, loadSession, clearSession } from '../services/session';
@@ -194,7 +195,8 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       try {
         const saved = await loadSession();
         if (saved) {
-          setAuthUser(saved);
+          setAuthToken(saved.token);
+          setAuthUser(saved.user);
         }
       } finally {
         setAuthLoading(false);
@@ -328,8 +330,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const login = async (uname: string, password: string): Promise<boolean> => {
     setAuthError(null);
     try {
-      const user = await apiLogin({ username: uname.trim(), password });
-      await saveSession(user);
+      const { token, ...user } = await apiLogin({ username: uname.trim(), password });
+      setAuthToken(token);
+      await saveSession(user, token);
       setAuthUser(user);
       return true;
     } catch (error) {
@@ -345,8 +348,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   ): Promise<boolean> => {
     setAuthError(null);
     try {
-      const user = await apiSignup({ username: uname.trim(), password, relationship });
-      await saveSession(user);
+      const { token, ...user } = await apiSignup({ username: uname.trim(), password, relationship });
+      setAuthToken(token);
+      await saveSession(user, token);
       // New users go through onboarding (incl. the consent step) before the app.
       setSelectedRelationship(relationship);
       setIsOnboarding(true);
@@ -360,6 +364,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = async (): Promise<void> => {
     await clearSession();
+    setAuthToken(null);
     setAuthUser(null);
     setActiveTab('home');
   };
@@ -369,6 +374,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     try {
       await apiDeleteAccount(authUser.id, password);
       await clearSession();
+      setAuthToken(null);
       setAuthUser(null);
       return true;
     } catch (error) {
